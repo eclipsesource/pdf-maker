@@ -87,6 +87,8 @@ type BlockAttrs = {
   breakAfter?: 'auto' | 'always' | 'avoid';
   // Read only for text and rows blocks.
   breakInside?: 'auto' | 'avoid';
+  // Set by the layout phase on the remainder of a block that was split across pages.
+  splitBefore?: boolean;
 };
 
 export type BlockInfo = {

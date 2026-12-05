@@ -199,8 +199,9 @@ export async function layoutBlock(
   };
   addAnchor(frame, block);
   addGraphics(frame, block);
-  if (ctx.guides) addGuides(frame, block);
-  return { frame, remainder: result.remainder, forcedBreak: result.forcedBreak };
+  if (ctx.guides) addGuides(frame, block, !!result.remainder, opts);
+  const remainder = result.remainder && { ...result.remainder, splitBefore: true };
+  return { frame, remainder, forcedBreak: result.forcedBreak };
 }
 
 async function layoutBlockContent(
@@ -249,8 +250,10 @@ function addGraphics(frame: Frame, block: Block) {
   }
 }
 
-function addGuides(frame: Frame, block: Block) {
-  const guides = createFrameGuides(frame, block);
+function addGuides(frame: Frame, block: Block, splitAfter: boolean, opts?: LayoutOptions) {
+  // The page content always continues on the next page, so it shows no split marks
+  const split = opts?.breakAnywhere ? undefined : { top: block.splitBefore, bottom: splitAfter };
+  const guides = createFrameGuides(frame, block, split);
   (frame.objects ??= []).push(guides);
 }
 

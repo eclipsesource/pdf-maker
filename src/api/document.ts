@@ -98,10 +98,9 @@ export type DocumentDefinition = {
 
   dev?: {
     /**
-     * When set to true, additional guides are drawn to help analyzing
-     * the layout. A thin rectangle is drawn around each rendered frame.
-     * Margins are given a semi-transparent yellow background and
-     * padding areas are shown in blue.
+     * When set to true, guides are drawn on top of the content to help
+     * analyzing the layout. They show the bounds, margins, and padding
+     * of each block, the lines of text, and the page break settings.
      */
     guides?: boolean;
   };

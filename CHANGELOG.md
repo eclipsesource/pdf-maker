@@ -24,6 +24,10 @@
 - Documents with lots of text are created about 4 to 10 times faster.
   Shaped words are cached within a document, and long text blocks are
   broken into lines in linear time.
+- The dev guides (`dev: { guides: true }`) show page break settings with
+  orange marks just outside the right edge of a block: a half circle for
+  `avoid`, a wedge for `always`, and a bracket for `breakInside: 'avoid'`.
+  Where a block was split across pages, its frame is dashed at the cut.
 
 ### Fixed
 

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { paperSizes } from '../api/sizes.ts';
 import type { Box } from '../box.ts';
 import { FontStore } from '../font-store.ts';
-import type { Frame } from '../frame.ts';
+import type { Frame, LineObject } from '../frame.ts';
 import type { MakerCtx } from '../maker-ctx.ts';
 import type {
   Block,
@@ -11,6 +11,7 @@ import type {
   EmptyBlock,
   RowsBlock,
   TextAttrs,
+  TextBlock,
   TextSpan,
 } from '../read/read-block.ts';
 import type { PageInfo } from '../read/read-document.ts';
@@ -462,6 +463,48 @@ describe('layout', () => {
     });
   });
 
+  describe('split marks in guides', () => {
+    const longText = range(200)
+      .map(() => 'foo')
+      .join(' ');
+
+    it('marks the bottom edge of a split block and flags its remainder', async () => {
+      const block: TextBlock = { type: 'text', text: [span(longText, { fontSize: 20 })] };
+      box.height = 100;
+
+      const { frame, remainder } = await layoutBlock(block, box, { ...ctx, guides: true });
+
+      expect(splitLines(frame)).toEqual([{ y: frame.height }]);
+      expect(remainder?.splitBefore).toBe(true);
+    });
+
+    it('marks the top edge of a remainder', async () => {
+      const block: TextBlock = {
+        type: 'text',
+        text: [span('foo', { fontSize: 20 })],
+        splitBefore: true,
+      };
+
+      const { frame } = await layoutBlock(block, box, { ...ctx, guides: true });
+
+      expect(splitLines(frame)).toEqual([{ y: 0 }]);
+    });
+
+    it('does not mark the page content', async () => {
+      const block: RowsBlock = {
+        type: 'rows',
+        rows: [{ type: 'text', text: [span(longText, { fontSize: 20 })] }],
+        splitBefore: true,
+      };
+      box.height = 100;
+      const opts = { breakAnywhere: true };
+
+      const { frame } = await layoutBlock(block, box, { ...ctx, guides: true }, opts);
+
+      expect(splitLines(frame)).toEqual([]);
+    });
+  });
+
   describe('avoidsBreakInside', () => {
     it('returns false by default', () => {
       expect(avoidsBreakInside({ type: 'empty' })).toBe(false);
@@ -544,4 +587,14 @@ function collectText(frame: Frame): string[] {
     ...rows.map((row) => row.segments.map((seg) => getGlyphRunText(seg.glyphs)).join('')),
     ...(frame.children ?? []).flatMap((child) => collectText(child)),
   ];
+}
+
+// Returns the dashed lines that mark split edges in the guides of the given frame
+function splitLines(frame: Frame) {
+  const shapes = (frame.objects ?? []).flatMap((obj) =>
+    obj.type === 'graphics' ? obj.shapes : [],
+  );
+  return shapes
+    .filter((shape) => shape.type === 'line' && shape.lineDash?.length)
+    .map((shape) => ({ y: (shape as LineObject).y1 }));
 }

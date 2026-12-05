@@ -411,7 +411,7 @@ describe('layout-rows', () => {
         expect(renderedIds(frame.children?.[5])).toEqual(['nested.0', 'nested.1']);
         expect(remainder).toEqual({
           type: 'rows',
-          rows: [{ type: 'rows', rows: nestedRows.slice(2) }],
+          rows: [{ type: 'rows', rows: nestedRows.slice(2), splitBefore: true }],
         });
       });
 
@@ -603,7 +603,12 @@ describe('layout-rows', () => {
         expect(remainder).toEqual({
           type: 'rows',
           rows: [
-            { type: 'rows', rows: [(rows[0] as RowsBlock).rows[1]], graphics: rows[0].graphics },
+            {
+              type: 'rows',
+              rows: [(rows[0] as RowsBlock).rows[1]],
+              graphics: rows[0].graphics,
+              splitBefore: true,
+            },
           ],
         });
       });

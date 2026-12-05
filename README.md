@@ -745,21 +745,8 @@ const document = {
 
 ### Visual Debugging
 
-This feature can be used to visually inspect the structure and layout of
-blocks in the PDF document during development. When enabled, it includes
-some visual guides in the generated PDF:
-
-- Each block is rendered with a gray border to indicate its bounds.
-- Page headers and footers are separated from the page content by a
-  horizontal line.
-- Each line of text is surrounded by a thin green border. Another thin
-  green line indicates the text baseline.
-- Margins and paddings get a semi-transparent overlay. Margins are shown
-  in yellow, paddings in purple. Overlapping margins will
-  result in a darker shade of yellow.
-
-To enable visual debugging, set the `dev.guides` property in the
-document to `true`:
+To inspect the layout during development, set the `dev.guides` property
+in the document to `true`:
 
 ```ts
 const document = {
@@ -770,6 +757,10 @@ const document = {
   ...
 };
 ```
+
+The PDF then shows guides on top of the content: the bounds, margins, and
+padding of each block, the lines of text, and the page break settings.
+The [guides example](examples/guides.ts) explains each of them.
 
 ## License
 

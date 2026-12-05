@@ -57,5 +57,5 @@ for body text and [Source Sans 3](https://github.com/adobe-fonts/source-sans)
 for headings. Both are included in the `fonts` directory under the SIL Open
 Font License (see the `*-OFL.txt` files).
 
-For the images in the `images` directory, see
-[images/LICENSE.md](images/LICENSE.md).
+The sample images in the `images` directory are in the public domain. See
+[images/LICENSE.md](images/LICENSE.md) for their sources.
