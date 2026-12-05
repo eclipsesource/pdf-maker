@@ -17,7 +17,7 @@ import type { PageInfo } from '../read/read-document.ts';
 import { readDocumentDefinition } from '../read/read-document.ts';
 import { fakeFont, p, range } from '../test/test-utils.ts';
 import { getGlyphRunText } from '../text.ts';
-import { isBreakPossible, layoutBlock, layoutPages } from './layout.ts';
+import { avoidsBreakInside, isBreakPossible, layoutBlock, layoutPages } from './layout.ts';
 
 const defaultPageSize = paperSizes.A4;
 
@@ -459,6 +459,21 @@ describe('layout', () => {
           ],
         },
       ]);
+    });
+  });
+
+  describe('avoidsBreakInside', () => {
+    it('returns false by default', () => {
+      expect(avoidsBreakInside({ type: 'empty' })).toBe(false);
+      expect(avoidsBreakInside({ type: 'empty', breakInside: 'auto' })).toBe(false);
+    });
+
+    it('returns true for breakInside = avoid', () => {
+      expect(avoidsBreakInside({ type: 'empty', breakInside: 'avoid' })).toBe(true);
+    });
+
+    it('returns true for blocks kept together by the layout', () => {
+      expect(avoidsBreakInside({ type: 'empty' }, { keepTogether: true })).toBe(true);
     });
   });
 

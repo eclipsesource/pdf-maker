@@ -539,29 +539,25 @@ describe('layout-rows', () => {
         expect(remainder).toEqual({ type: 'rows', rows: rows.slice(4) });
       });
 
-      it('ignores breakBefore = avoid if there is no previous break point and breakInside = enforce-auto', async () => {
+      it('ignores breakBefore = avoid if there is no previous break point and breakAnywhere is set', async () => {
         const rows = makeBlocks(10);
         rows.forEach((b) => (b.breakBefore = 'avoid'));
 
-        const { frame, remainder } = await layoutRowsContent(
-          { type: 'rows', rows, breakInside: 'enforce-auto' as any },
-          box,
-          ctx,
-        );
+        const { frame, remainder } = await layoutRowsContent({ type: 'rows', rows }, box, ctx, {
+          breakAnywhere: true,
+        });
 
         expect(renderedIds(frame)).toEqual(range(7).map(String));
         expect(remainder).toEqual({ type: 'rows', rows: rows.slice(7) });
       });
 
-      it('ignores breakAfter = avoid if there is no previous break point and breakInside = enforce-auto', async () => {
+      it('ignores breakAfter = avoid if there is no previous break point and breakAnywhere is set', async () => {
         const rows = makeBlocks(10);
         rows.forEach((b) => (b.breakAfter = 'avoid'));
 
-        const { frame, remainder } = await layoutRowsContent(
-          { type: 'rows', rows, breakInside: 'enforce-auto' as any },
-          box,
-          ctx,
-        );
+        const { frame, remainder } = await layoutRowsContent({ type: 'rows', rows }, box, ctx, {
+          breakAnywhere: true,
+        });
 
         expect(renderedIds(frame)).toEqual(range(7).map(String));
         expect(remainder).toEqual({ type: 'rows', rows: rows.slice(7) });
@@ -653,11 +649,9 @@ describe('layout-rows', () => {
         rows.push({ type: 'empty', id: '6', height: 70 }); // leave just enough space for a single line of text
         rows.push({ type: 'text', id: 'extra', text: [{ text: 'line1\nline2', attrs: {} }] });
 
-        const { frame, remainder } = await layoutRowsContent(
-          { type: 'rows', rows, breakInside: 'enforce-auto' as any },
-          box,
-          ctx,
-        );
+        const { frame, remainder } = await layoutRowsContent({ type: 'rows', rows }, box, ctx, {
+          breakAnywhere: true,
+        });
 
         expect(renderedIds(frame)).toEqual(['0', '1', '2', '3', '4', '5', '6', 'extra']);
         expect(extractTextRows(frame)).toEqual(['line1']);
@@ -681,11 +675,9 @@ describe('layout-rows', () => {
           margin: { top: 10, left: 0, right: 0, bottom: 10 },
         });
 
-        const { frame, remainder } = await layoutRowsContent(
-          { type: 'rows', rows, breakInside: 'enforce-auto' as any },
-          box,
-          ctx,
-        );
+        const { frame, remainder } = await layoutRowsContent({ type: 'rows', rows }, box, ctx, {
+          breakAnywhere: true,
+        });
 
         expect(renderedIds(frame)).toEqual(['0', '1', '2', '3', '4', '5', '6']);
         expect(extractTextRows(frame)).toEqual([]);

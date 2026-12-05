@@ -492,6 +492,20 @@ describe('layout-text', () => {
       expect(extractTextRows(frame).join()).toMatch(/^foo.*foo$/);
       expect(remainder).toBeUndefined();
     });
+
+    it('does not break if kept together by the layout', async () => {
+      box.height = 100;
+      const longText = range(100)
+        .map(() => 'foo')
+        .join(' ');
+      const text = [span(longText, { fontSize: 20 })];
+      const block: TextBlock = { type: 'text', text };
+
+      const { frame, remainder } = await layoutTextContent(block, box, ctx, { keepTogether: true });
+
+      expect(extractTextRows(frame).join()).toMatch(/^foo.*foo$/);
+      expect(remainder).toBeUndefined();
+    });
   });
 });
 

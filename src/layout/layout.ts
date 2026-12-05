@@ -58,13 +58,20 @@ export type LayoutResult = {
 };
 
 /**
- * Options for laying out a block whose outer margins are handled by the caller.
+ * Options that the caller sets for the layout of a block.
  */
 export type LayoutOptions = {
   /** Ignore the top margin of the first row, it has been collapsed or truncated by the caller. */
   skipTopMargin?: boolean;
   /** Ignore the bottom margin of the last row, it has been collapsed by the caller. */
   skipBottomMargin?: boolean;
+  /**
+   * Do not break inside the block. Set for columns, headers, footers, and the rows of a block
+   * that avoids breaks. Kept apart from `breakInside`, which is what users set.
+   */
+  keepTogether?: boolean;
+  /** Break even without a break opportunity. Set for the page content. */
+  breakAnywhere?: boolean;
 };
 
 /**
@@ -143,22 +150,22 @@ export async function layoutPages(def: DocumentDefinition, ctx: MakerCtx): Promi
 
 async function layoutHeader(header: Block, pageSize: Size, ctx: MakerCtx) {
   const box = subtractEdges({ x: 0, y: 0, ...pageSize }, header.margin);
-  const { frame } = await layoutBlock({ ...header, breakInside: 'avoid' }, box, ctx);
+  const { frame } = await layoutBlock(header, box, ctx, { keepTogether: true });
   return frame;
 }
 
 async function layoutFooter(footer: Block, pageSize: Size, ctx: MakerCtx) {
   const box = subtractEdges({ x: 0, y: 0, ...pageSize }, footer.margin);
-  const { frame } = await layoutBlock({ ...footer, breakInside: 'avoid' }, box, ctx);
+  const { frame } = await layoutBlock(footer, box, ctx, { keepTogether: true });
   frame.y = pageSize.height - frame.height - (footer.margin?.bottom ?? 0);
   return frame;
 }
 
 async function layoutPageContent(blocks: Block[], box: Box, ctx: MakerCtx, skipTopMargin: boolean) {
   // We create a dummy rows block and enforce a page break if the content does not fit
-  const block = { type: 'rows' as const, rows: blocks, breakInside: 'enforce-auto' as any };
+  const block = { type: 'rows' as const, rows: blocks };
   // The bottom margin of the last block does not need to fit on the page
-  const opts = { skipTopMargin, skipBottomMargin: true };
+  const opts = { skipTopMargin, skipBottomMargin: true, breakAnywhere: true };
   const { frame, remainder, forcedBreak } = await layoutBlock(block, box, ctx, opts);
   return {
     frame: { ...frame, ...box },
@@ -204,7 +211,7 @@ async function layoutBlockContent(
 ): Promise<LayoutContent> {
   switch (block.type) {
     case 'text':
-      return await layoutTextContent(block, box, ctx);
+      return await layoutTextContent(block, box, ctx, opts);
     case 'image':
       return await layoutImageContent(block, box, ctx);
     case 'columns':
@@ -245,6 +252,14 @@ function addGraphics(frame: Frame, block: Block) {
 function addGuides(frame: Frame, block: Block) {
   const guides = createFrameGuides(frame, block);
   (frame.objects ??= []).push(guides);
+}
+
+/**
+ * Whether a break inside the given block must be avoided, either because the user set
+ * `breakInside: 'avoid'` or because the layout keeps the block together.
+ */
+export function avoidsBreakInside(block: Block, opts?: LayoutOptions): boolean {
+  return block.breakInside === 'avoid' || opts?.keepTogether === true;
 }
 
 export function isBreakPossible(blocks: Block[], idx: number) {

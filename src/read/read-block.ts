@@ -85,8 +85,7 @@ type BlockAttrs = {
   verticalAlign?: 'top' | 'middle' | 'bottom';
   breakBefore?: 'auto' | 'always' | 'avoid';
   breakAfter?: 'auto' | 'always' | 'avoid';
-  // Read only for text and rows blocks, but set on any block by the layout phase to
-  // prevent breaks inside columns, headers, and footers.
+  // Read only for text and rows blocks.
   breakInside?: 'auto' | 'avoid';
 };
 

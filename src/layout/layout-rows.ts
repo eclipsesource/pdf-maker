@@ -5,7 +5,7 @@ import type { MakerCtx } from '../maker-ctx.ts';
 import type { Block, RowsBlock } from '../read/read-block.ts';
 import { compact, omit } from '../util/utils.ts';
 import type { LayoutContent, LayoutOptions } from './layout.ts';
-import { isBreakPossible, layoutBlock, withoutTopMargin } from './layout.ts';
+import { avoidsBreakInside, isBreakPossible, layoutBlock, withoutTopMargin } from './layout.ts';
 
 export async function layoutRowsContent(
   block: RowsBlock,
@@ -26,6 +26,8 @@ export async function layoutRowsContent(
   let forcedBreak = false;
   let insertedBlock: Block | undefined;
 
+  const avoidBreak = avoidsBreakInside(block, opts);
+
   for (const [rowIdx, row] of block.rows.entries()) {
     // A break right after the inserted block would only repeat it on the next page.
     const isInsertedBlock = rowIdx === 0 && block.continued === true;
@@ -44,14 +46,16 @@ export async function layoutRowsContent(
     };
 
     const autoWidth = row.width == null && (row.autoWidth || block.autoWidth);
-    // Pass `avoid` down, callers like columns discard the remainder of a broken row.
-    // The inserted block is never split, its remainder would get another copy in front.
-    const avoidBreak =
-      block.breakInside === 'avoid' || isInsertedBlock ? { breakInside: 'avoid' as const } : {};
-    // Margins of the first and last child of a nested rows block are collapsed into its own.
-    const rowOpts = { skipTopMargin: collapsesTop(row), skipBottomMargin: collapsesBottom(row) };
+    const rowOpts = {
+      // Margins of the first and last child of a nested rows block are collapsed into its own.
+      skipTopMargin: collapsesTop(row),
+      skipBottomMargin: collapsesBottom(row),
+      // Pass `avoid` down, callers like columns discard the remainder of a broken row.
+      // The inserted block is never split, its remainder would get another copy in front.
+      keepTogether: avoidBreak || isInsertedBlock,
+    };
     const result = await layoutBlock(
-      { ...row, autoWidth, ...avoidBreak },
+      { ...row, autoWidth },
       { ...nextPos, ...maxSize },
       ctx,
       rowOpts,
@@ -70,7 +74,7 @@ export async function layoutRowsContent(
       if (lastBreakOpportunity >= 0) {
         performBreakAt(lastBreakOpportunity + 1);
         break;
-      } else if (block.breakInside === ('enforce-auto' as any)) {
+      } else if (opts?.breakAnywhere) {
         // There is no break opportunity, but the caller requested an auto break
         // Break here, but only if the result won't be empty
         if (rowIdx > 0) {
@@ -92,7 +96,7 @@ export async function layoutRowsContent(
     }
 
     if (
-      block.breakInside !== 'avoid' &&
+      !avoidBreak &&
       !isInsertedBlock &&
       (row.breakAfter === 'always' || block.rows[rowIdx + 1]?.breakBefore === 'always')
     ) {
@@ -103,7 +107,7 @@ export async function layoutRowsContent(
 
     rowY += topMargin + frame.height;
     remainingHeight -= topMargin + frame.height;
-    if (block.breakInside !== 'avoid' && !isInsertedBlock && isBreakPossible(block.rows, rowIdx)) {
+    if (!avoidBreak && !isInsertedBlock && isBreakPossible(block.rows, rowIdx)) {
       lastBreakOpportunity = rowIdx;
     }
   }
@@ -111,7 +115,7 @@ export async function layoutRowsContent(
   const remainder = remainingRows.length
     ? // do not include the id in the remainder to avoid duplicate anchors
       withoutTopMargin({
-        ...omit(block, 'id', 'breakInside', 'continued'),
+        ...omit(block, 'id', 'continued'),
         rows: remainingRows,
         ...(insertedBlock ? { continued: true } : undefined),
       })

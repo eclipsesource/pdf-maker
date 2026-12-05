@@ -8,15 +8,16 @@ import type { TextBlock } from '../read/read-block.ts';
 import type { TextSegment } from '../text.ts';
 import { breakLine, extractTextSegments, flattenTextSegments } from '../text.ts';
 import { omit } from '../util/utils.ts';
-import type { LayoutContent } from './layout.ts';
-import { withoutTopMargin } from './layout.ts';
+import type { LayoutContent, LayoutOptions } from './layout.ts';
+import { avoidsBreakInside, withoutTopMargin } from './layout.ts';
 
 export async function layoutTextContent(
   block: TextBlock,
   box: Box,
   ctx: MakerCtx,
+  opts?: LayoutOptions,
 ): Promise<LayoutContent> {
-  const text = await layoutText(block, box, ctx);
+  const text = await layoutText(block, box, ctx, opts);
   const objects: RenderObject[] = [];
   if (text.rows.length) objects.push({ type: 'text', rows: text.rows });
   if (text.objects?.length) objects.push(...text.objects);
@@ -36,7 +37,7 @@ export async function layoutTextContent(
   };
 }
 
-async function layoutText(block: TextBlock, box: Box, ctx: MakerCtx) {
+async function layoutText(block: TextBlock, box: Box, ctx: MakerCtx, opts?: LayoutOptions) {
   const segments =
     'shapedText' in block
       ? block.shapedText
@@ -53,7 +54,7 @@ async function layoutText(block: TextBlock, box: Box, ctx: MakerCtx) {
       // This row doesn't fit in the remaining space. Break here if
       // possible. Do not break before the first row to avoid returning
       // and empty frame.
-      if (block.breakInside !== 'avoid' && rows.length) {
+      if (!avoidsBreakInside(block, opts) && rows.length) {
         break;
       }
     }

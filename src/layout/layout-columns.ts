@@ -22,11 +22,9 @@ export async function layoutColumnsContent(
     const height = column.height ?? box.height;
     const colBox = { x: 0, y: 0, width, height };
     const autoWidth = column.width == null && (column.autoWidth || block.autoWidth);
-    const { frame } = await layoutBlock(
-      { ...column, autoWidth, breakInside: 'avoid' },
-      colBox,
-      ctx,
-    );
+    const { frame } = await layoutBlock({ ...column, autoWidth }, colBox, ctx, {
+      keepTogether: true,
+    });
     children[idx] = frame;
     remainingWidth -= frame.width + marginX;
     maxColHeight = Math.max(maxColHeight, frame.height + marginY);
