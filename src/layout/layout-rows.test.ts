@@ -364,6 +364,26 @@ describe('layout-rows', () => {
         });
       });
 
+      it('does not split inserted block that does not fit', async () => {
+        const largeText = range(10).map(String).join('\n');
+        const extra: Block = {
+          type: 'text',
+          text: [span(largeText, { fontSize: 100 })],
+          id: 'extra',
+        };
+        const rows: Block[] = [extra, { type: 'empty', height: 10, id: '0' }];
+        const insertAfterBreak = (): Block => extra;
+
+        const { frame, remainder } = await layoutRowsContent(
+          { type: 'rows', rows, insertAfterBreak, continued: true },
+          box,
+          ctx,
+        );
+
+        expect(renderedIds(frame)).toEqual(['extra', '0']);
+        expect(remainder).toBeUndefined();
+      });
+
       it('ignores forced break after inserted block', async () => {
         const rows: Block[] = [
           { type: 'empty', height: 10, id: 'extra' },

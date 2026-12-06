@@ -45,7 +45,9 @@ export async function layoutRowsContent(
 
     const autoWidth = row.width == null && (row.autoWidth || block.autoWidth);
     // Pass `avoid` down, callers like columns discard the remainder of a broken row.
-    const avoidBreak = block.breakInside === 'avoid' ? { breakInside: 'avoid' as const } : {};
+    // The inserted block is never split, its remainder would get another copy in front.
+    const avoidBreak =
+      block.breakInside === 'avoid' || isInsertedBlock ? { breakInside: 'avoid' as const } : {};
     // Margins of the first and last child of a nested rows block are collapsed into its own.
     const rowOpts = { skipTopMargin: collapsesTop(row), skipBottomMargin: collapsesBottom(row) };
     const result = await layoutBlock(
