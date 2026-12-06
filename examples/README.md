@@ -16,14 +16,17 @@ Start with `hello-world.ts`, which shows all steps from registering a
 font to writing the PDF file. The other examples focus on the document
 definition, in a suggested reading order:
 
-| Example                          | Shows                                                   |
-| -------------------------------- | ------------------------------------------------------- |
-| [hello-world.ts](hello-world.ts) | The complete flow in a single file, without any helpers |
-| [text.ts](text.ts)               | Text spans, line breaking, alignment, OpenType features |
-| [graphics.ts](graphics.ts)       | Lines, shapes, paths, opacity, transformations          |
-| [images.ts](images.ts)           | JPEG, PNG, and SVG images, scaling, alignment           |
-| [anchors.ts](anchors.ts)         | Links to other places in the document                   |
-| [guides.ts](guides.ts)           | Guides that help to debug a layout                      |
+| Example                          | Shows                                                     |
+| -------------------------------- | --------------------------------------------------------- |
+| [hello-world.ts](hello-world.ts) | The complete flow in a single file, without any helpers   |
+| [text.ts](text.ts)               | Text spans, line breaking, alignment, OpenType features   |
+| [layout.ts](layout.ts)           | Columns and rows, widths, margin, padding, a simple table |
+| [graphics.ts](graphics.ts)       | Lines, shapes, paths, opacity, transformations            |
+| [images.ts](images.ts)           | JPEG, PNG, and SVG images, scaling, alignment             |
+| [page-setup.ts](page-setup.ts)   | Page size, margins, headers and footers, metadata         |
+| [page-breaks.ts](page-breaks.ts) | A table that spans pages, control over page breaks        |
+| [anchors.ts](anchors.ts)         | Links to other places in the document                     |
+| [guides.ts](guides.ts)           | Guides that help to debug a layout                        |
 
 ## Shared code
 

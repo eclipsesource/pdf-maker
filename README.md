@@ -26,6 +26,10 @@ const pdfData = await pdfMaker.makePdf(doc);
 await writeFile(`hello.pdf`, pdfData);
 ```
 
+The [examples](examples/README.md) directory contains complete scripts
+for the most common tasks, such as text, layout, graphics, images, and
+page setup.
+
 ## Fonts
 
 Fonts need to be registered before they can be used in a document. The

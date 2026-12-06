@@ -1,0 +1,129 @@
+import type { BoxLengths, DocumentDefinition } from '../src/index.ts';
+import { line, PdfMaker, text } from '../src/index.ts';
+import { registerFonts, writePdf } from './common/setup.ts';
+import {
+  bodyStyle,
+  code,
+  colors,
+  footerStyle,
+  headerStyle,
+  heading,
+  paragraph,
+  title,
+} from './common/styles.ts';
+
+// Mirrored margins as in a book: the inner margin, where the pages are bound, is wider.
+// Odd pages are on the right-hand side, so their inner margin is on the left.
+const sideMargins = (pageNumber: number): BoxLengths =>
+  pageNumber % 2 === 1 ? { left: '25mm', right: '15mm' } : { left: '15mm', right: '25mm' };
+
+const outerSide = (pageNumber: number) => (pageNumber % 2 === 1 ? 'right' : 'left');
+
+const document: DocumentDefinition = {
+  // Named page sizes are in portrait format. The orientation swaps width and height.
+  pageSize: 'A5',
+  pageOrientation: 'landscape',
+
+  // The margin is the space around the content. It can be a fixed value, or a function
+  // that returns the margin for each page. The top and bottom margins are the distances
+  // to the header and footer.
+  margin: ({ pageNumber }) => ({ ...sideMargins(pageNumber), top: '6mm', bottom: '6mm' }),
+
+  // The header can be a block, or a function that returns the block for each page.
+  // Headers start at the edge of the page, so they need a margin of their own.
+  header: ({ pageNumber }) =>
+    text('Page Setup', {
+      ...headerStyle,
+      textAlign: outerSide(pageNumber),
+      margin: { ...sideMargins(pageNumber), top: '10mm' },
+      padding: { bottom: 4 },
+      graphics: ({ width, height }) => [
+        line(0, height, width, height, { lineColor: colors.rule, lineWidth: 0.5 }),
+      ],
+    }),
+
+  // The total number of pages is only known when all pages are laid out. The footer is
+  // created again with the final page count then.
+  footer: ({ pageNumber, pageCount }) =>
+    text(`Page ${pageNumber} of ${pageCount ?? '?'}`, {
+      ...footerStyle,
+      textAlign: outerSide(pageNumber),
+      margin: { ...sideMargins(pageNumber), bottom: '10mm' },
+    }),
+
+  // Text properties that apply to the entire document
+  defaultStyle: bodyStyle,
+  language: 'en',
+
+  // Metadata that PDF viewers show in the document properties
+  info: {
+    title: 'Page Setup',
+    author: 'PDF Maker',
+    subject: 'An example for page size, margins, headers, and footers',
+    keywords: ['pdf-maker', 'example'],
+  },
+
+  content: [
+    title('Page Setup'),
+    paragraph(
+      'Next to the content, a document definition includes the properties that apply to ' +
+        'all pages: the page size, the margins, the header and footer, and the default ' +
+        'text style.',
+    ),
+
+    heading('Page size and orientation'),
+    paragraph(
+      'This document is set on A5 paper in landscape orientation. The page size can be one ' +
+        'of the common paper sizes, such as A4 or Letter, or a custom width and height. ' +
+        'The default is A4 in portrait orientation.',
+    ),
+
+    heading('Margins'),
+    paragraph([
+      'The page margin is the space around the content. It can be a single length or a ' +
+        'separate length for each side. A length is a number in points or a string with a ' +
+        'unit, such as ',
+      code('15mm'),
+      ', ',
+      code('1cm'),
+      ', or ',
+      code('0.5in'),
+      '.',
+    ]),
+    paragraph(
+      'The margin can also be a function that receives the page number. This document uses ' +
+        'it for mirrored margins, as in a book. The inner margin, where the pages are ' +
+        'bound, is wider than the outer one. It is on the left on odd pages and on the ' +
+        'right on even pages.',
+    ),
+
+    heading('Headers and footers'),
+    paragraph(
+      'The header and the footer are blocks that are repeated on every page. When they are ' +
+        'given as functions, they receive the page number, the total number of pages, and ' +
+        'the size of the page. Here, the functions align the header and the page number ' +
+        'to the outer side of each page.',
+    ),
+    paragraph(
+      'The total number of pages is only known once all pages are laid out. Until then, it ' +
+        'is undefined. The header and the footer are created again when it is known.',
+    ),
+    paragraph(
+      'The page margin does not apply to the header and the footer. They start at the ' +
+        'edges of the page and need margins of their own. The top margin of the page is ' +
+        'the distance between the header and the content, and the bottom margin is the ' +
+        'distance between the content and the footer.',
+    ),
+
+    heading('Document properties'),
+    paragraph(
+      'The title, author, subject, and keywords of the document are stored in the PDF. ' +
+        'PDF viewers show them in the document properties. The language of the document ' +
+        'is stored as well, where screen readers use it.',
+    ),
+  ],
+};
+
+const pdfMaker = new PdfMaker();
+await registerFonts(pdfMaker);
+await writePdf('page-setup', await pdfMaker.makePdf(document));
