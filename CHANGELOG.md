@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.7.0] - 2026-12-06
 
 ### Added
 
@@ -47,6 +47,12 @@
   when a row did not fit on a page below the inserted block, or when a
   row had `breakBefore: 'always'`. The row is now placed directly after
   the inserted block.
+- An `insertAfterBreak` block that was too tall for the page also
+  created pages endlessly. It is no longer split and runs past the end
+  of the page, like other blocks that cannot be split.
+- An `insertAfterBreak` block did not inherit the text properties of
+  its rows block or the default style, so a repeated table header could
+  look different from the first one.
 - Text in a rows block inside columns could be cut off at a page break,
   even with `breakInside: 'avoid'`. The lines that did not fit were
   silently dropped. The columns block is now moved to the next page as a
@@ -470,3 +476,4 @@ First public version.
 [0.6.1]: https://github.com/eclipsesource/pdf-maker/releases/tag/v0.6.1
 [0.6.2]: https://github.com/eclipsesource/pdf-maker/releases/tag/v0.6.2
 [0.6.3]: https://github.com/eclipsesource/pdf-maker/releases/tag/v0.6.3
+[0.7.0]: https://github.com/eclipsesource/pdf-maker/releases/tag/v0.7.0
