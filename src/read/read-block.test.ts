@@ -151,6 +151,18 @@ describe('readRowsBlock', () => {
       ],
     });
   });
+
+  it('passes text properties to block inserted after break', () => {
+    const content = { rows: [], insertAfterBreak: () => ({ text: 'foo' }), fontSize: 8 };
+    const defaultStyle = { fontSize: 10, italic: true };
+
+    const result = readRowsBlock(content, defaultStyle);
+
+    expect(result.insertAfterBreak?.()).toEqual({
+      type: 'text',
+      text: [{ text: 'foo', attrs: { fontSize: 8, fontStyle: 'italic' } }],
+    });
+  });
 });
 
 describe('readTextBlock', () => {

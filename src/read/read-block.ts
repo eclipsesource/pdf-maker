@@ -180,7 +180,7 @@ export function readRowsBlock(input: Obj, defaultAttrs?: InheritableAttrs): Rows
     ...readObject(input, {
       rows: required(types.array(readRow)),
       breakInside: optional(types.string({ enum: ['auto', 'avoid'] })),
-      insertAfterBreak: optional(dynamic(readBlock, 'insertAfterBreak')),
+      insertAfterBreak: optional(dynamic(readRow, 'insertAfterBreak')),
     }),
     ...readBlockAttrs(input),
   }) as RowsBlock;
