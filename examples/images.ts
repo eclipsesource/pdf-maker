@@ -73,9 +73,15 @@ const document: DocumentDefinition = {
     heading('Scaling'),
     paragraph(
       'Images keep their aspect ratio. Without a width or height, an image keeps its ' +
-        'natural size unless it is too wide. The dashed frames show the bounds of each block.',
+        'natural size, given by the resolution stored in the file, unless it is too wide. ' +
+        'The dashed frames show the bounds of each block.',
     ),
     panelRow(
+      panel(
+        image('file:/images/liberty.jpg', { graphics: dashedFrame }),
+        'Natural size',
+        'The size follows the resolution: 160\u00a0×\u00a0240 pixels at 300\u00a0dpi.',
+      ),
       panel(
         image('file:/images/torus.png', { width: 68, graphics: dashedFrame }),
         'Width only',

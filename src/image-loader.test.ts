@@ -1,9 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { PDFImage } from '@ralfstx/pdf-core';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { createImageLoader } from './image-loader.ts';
+import { createBitmapImage, createImageLoader } from './image-loader.ts';
+import { createTestJpeg } from './test/test-utils.ts';
 
 const baseDir = import.meta.dirname;
 // The SVG tests use the logo from the examples as sample document
@@ -60,13 +62,15 @@ describe('createImageLoader', () => {
 
     const image = await loadImage('file:/test/resources/liberty.jpg');
 
-    expect(image.width).toBe(160);
-    expect(image.height).toBe(240);
+    // 160 x 240 pixels at 300 dpi
+    expect(image.width).toBeCloseTo(38.4);
+    expect(image.height).toBeCloseTo(57.6);
   });
 
   it('reads width and height from PNG image', async () => {
     const loadImage = createImageLoader(baseDir);
 
+    // 256 x 192 pixels at 2835 pixels per meter, i.e. 72 dpi
     const image = await loadImage('file:/test/resources/torus.png');
 
     expect(image.width).toBe(256);
@@ -221,6 +225,36 @@ describe('createImageLoader', () => {
         }),
       );
     });
+  });
+});
+
+describe('createBitmapImage', () => {
+  it('uses 72 dpi without resolution', () => {
+    const image = createBitmapImage(PDFImage.fromJpeg(createTestJpeg(100, 50)));
+
+    expect(image).toEqual(expect.objectContaining({ width: 100, height: 50, orientation: 1 }));
+  });
+
+  it('uses the resolution stored in the image', () => {
+    const image = createBitmapImage(PDFImage.fromJpeg(createTestJpeg(300, 150, { dpi: 144 })));
+
+    expect(image).toEqual(expect.objectContaining({ width: 150, height: 75 }));
+  });
+
+  it.each([1, 2, 3, 4])('keeps width and height for orientation %i', (orientation) => {
+    const data = createTestJpeg(100, 50, { orientation });
+
+    const image = createBitmapImage(PDFImage.fromJpeg(data));
+
+    expect(image).toEqual(expect.objectContaining({ width: 100, height: 50, orientation }));
+  });
+
+  it.each([5, 6, 7, 8])('swaps width and height for orientation %i', (orientation) => {
+    const data = createTestJpeg(100, 50, { orientation });
+
+    const image = createBitmapImage(PDFImage.fromJpeg(data));
+
+    expect(image).toEqual(expect.objectContaining({ width: 50, height: 100, orientation }));
   });
 });
 

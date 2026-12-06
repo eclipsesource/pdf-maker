@@ -28,6 +28,14 @@
   orange marks just outside the right edge of a block: a half circle for
   `avoid`, a wedge for `always`, and a bracket for `breakInside: 'avoid'`.
   Where a block was split across pages, its frame is dashed at the cut.
+- Image blocks without a `width` or `height` now show JPG and PNG images
+  at the size given by the resolution stored in the file, instead of one
+  pt per pixel. Images with a resolution other than 72 dpi may appear
+  larger or smaller. Blocks with a `width` or `height` and images
+  without a resolution are not affected.
+- JPG images are now shown upright according to their EXIF orientation.
+  For photos turned by 90 degrees, width and height swap, which also
+  changes the size in blocks with a `width` or `height`.
 
 ### Fixed
 

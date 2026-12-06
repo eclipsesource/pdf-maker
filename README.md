@@ -234,6 +234,15 @@ and SVG format. URLs can be `data:`, `http:`, `https:`, or `file:` URLs.
 The size of an image can be confined using the `width` and `height`
 properties.
 
+When an image block has neither a `width` nor a `height`, a JPG or PNG
+image is shown at its natural size, which follows the resolution stored
+in the file. An image of 300 pixels at 150 dpi is 2 inches (144 pt)
+wide. Images without a resolution are assumed to have 72 dpi, so that
+one pixel equals one pt. With a `width` or `height`, the image is scaled
+to fit, and its resolution does not matter. JPG images are always shown
+upright according to their EXIF orientation, as in browsers and photo
+apps.
+
 ```ts
 const block = image('file:/images/logo.png', { width: 200, height: 100 });
 ```

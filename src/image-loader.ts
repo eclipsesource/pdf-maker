@@ -1,4 +1,4 @@
-import { PDFImage } from '@ralfstx/pdf-core';
+import { type ImageOrientation, PDFImage } from '@ralfstx/pdf-core';
 
 import { createDataLoader, type DataLoader } from './data-loader.ts';
 import type { SvgImage } from './svg/svg-compiler.ts';
@@ -7,11 +7,23 @@ import { parseXml } from './util/xml.ts';
 
 /**
  * An image that has been loaded and prepared for embedding. Bitmap
- * images (JPEG and PNG) are represented by a `PDFImage`, SVG images by
- * an `SvgImage` that wraps a form XObject. Both carry their intrinsic
- * size in pt.
+ * images (JPEG and PNG) are represented by a `BitmapImage`, SVG images
+ * by an `SvgImage` that wraps a form XObject. Both carry their
+ * intrinsic size in pt.
  */
-export type LoadedImage = PDFImage | SvgImage;
+export type LoadedImage = BitmapImage | SvgImage;
+
+/**
+ * A JPEG or PNG image. The size is in pt, derived from the pixel size
+ * and the resolution stored in the file, and refers to the image as
+ * displayed, i.e. after applying the EXIF orientation.
+ */
+export type BitmapImage = {
+  pdfImage: PDFImage;
+  width: number;
+  height: number;
+  orientation: ImageOrientation;
+};
 
 export type ImageLoader = (url: string) => Promise<LoadedImage>;
 
@@ -28,13 +40,23 @@ export function isSvgImage(image: LoadedImage): image is SvgImage {
 async function loadImage(url: string, dataLoader: DataLoader): Promise<LoadedImage> {
   try {
     const { data } = await dataLoader(url);
-    if (isPng(data)) return PDFImage.fromPng(data);
-    if (isJpeg(data)) return PDFImage.fromJpeg(data);
+    if (isPng(data)) return createBitmapImage(PDFImage.fromPng(data));
+    if (isJpeg(data)) return createBitmapImage(PDFImage.fromJpeg(data));
     if (isXml(data)) return compileSvg(parseXml(new TextDecoder().decode(data)));
     throw new Error('Unknown image format');
   } catch (error) {
     throw new Error(`Could not load image from ${printUrl(url)}`, { cause: error });
   }
+}
+
+export function createBitmapImage(pdfImage: PDFImage): BitmapImage {
+  const { resolution, orientation } = pdfImage;
+  const width = (pdfImage.width * 72) / (resolution?.x ?? 72);
+  const height = (pdfImage.height * 72) / (resolution?.y ?? 72);
+  // Orientations 5 to 8 rotate the image by 90 degrees
+  return orientation >= 5
+    ? { pdfImage, width: height, height: width, orientation }
+    : { pdfImage, width, height, orientation };
 }
 
 /**

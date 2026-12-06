@@ -79,9 +79,16 @@ export type ImageBlock = {
    * image will be scaled proportionally to be contained in the given
    * bounds. With only a `height`, the image is also kept within the
    * available width. When neither `width` nor `height` is given, the
-   * image is not scaled unless it exceeds the maximum available width.
-   * In this case, it is scaled down to fit onto the page. In a block
-   * with a fixed `height`, the image is centered vertically.
+   * image is shown at its natural size, unless it exceeds the maximum
+   * available width. In this case, it is scaled down to fit onto the
+   * page. In a block with a fixed `height`, the image is centered
+   * vertically.
+   *
+   * The natural size of a JPG or PNG image follows the resolution stored
+   * in the file, falling back to 72 dpi, so that one pixel equals one pt.
+   *
+   * JPG images are always shown upright according to their EXIF
+   * orientation.
    */
   image: string;
 

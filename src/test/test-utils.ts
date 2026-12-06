@@ -4,6 +4,8 @@ import { PDFImage, PDFRef } from '@ralfstx/pdf-core';
 import type { FontWeight } from '../api/text.ts';
 import { weightToNumber } from '../fonts.ts';
 import type { Frame } from '../frame.ts';
+import type { BitmapImage } from '../image-loader.ts';
+import { createBitmapImage } from '../image-loader.ts';
 import type { Page } from '../page.ts';
 import type { TextAttrs, TextSpan } from '../read/read-block.ts';
 import type { SvgImage } from '../svg/svg-compiler.ts';
@@ -16,9 +18,9 @@ export function fakeFont(name: string, opts?: { style?: string; weight?: FontWei
   return fakePdfFont(key);
 }
 
-export function fakeImage(width: number, height: number): PDFImage {
-  const data = createTestJpeg(width, height);
-  return PDFImage.fromJpeg(data);
+export function fakeImage(width: number, height: number, opts?: TestJpegOptions): BitmapImage {
+  const data = createTestJpeg(width, height, opts);
+  return createBitmapImage(PDFImage.fromJpeg(data));
 }
 
 export function fakeSvgImage(width: number, height: number): SvgImage {
@@ -26,17 +28,21 @@ export function fakeSvgImage(width: number, height: number): SvgImage {
   return compileSvg(parseXml(svg));
 }
 
+type TestJpegOptions = {
+  components?: 1 | 3 | 4;
+  dpi?: number;
+  orientation?: number;
+};
+
 /**
  * Creates a minimal JPEG structure with the specified dimensions and
  * color components for testing header parsing. Note: This does not
  * include DHT (Huffman tables) or DQT (quantization tables), so it
  * cannot be decoded as an actual image.
  */
-export function createTestJpeg(
-  width: number,
-  height: number,
-  components: 1 | 3 | 4 = 3,
-): Uint8Array {
+export function createTestJpeg(width: number, height: number, opts?: TestJpegOptions): Uint8Array {
+  const components = opts?.components ?? 3;
+  const dpi = opts?.dpi ?? 1;
   const bytes: number[] = [];
 
   // SOI (Start of Image)
@@ -47,10 +53,22 @@ export function createTestJpeg(
   bytes.push(0x00, 0x10); // Length (16 bytes)
   bytes.push(0x4a, 0x46, 0x49, 0x46, 0x00); // "JFIF\0"
   bytes.push(0x01, 0x01); // Version 1.1
-  bytes.push(0x00); // Aspect ratio units (0 = no units)
-  bytes.push(0x00, 0x01); // X density
-  bytes.push(0x00, 0x01); // Y density
+  bytes.push(opts?.dpi ? 0x01 : 0x00); // Density units (0 = aspect ratio only, 1 = dpi)
+  bytes.push((dpi >> 8) & 0xff, dpi & 0xff); // X density
+  bytes.push((dpi >> 8) & 0xff, dpi & 0xff); // Y density
   bytes.push(0x00, 0x00); // Thumbnail dimensions
+
+  if (opts?.orientation) {
+    // APP1 (EXIF) with a big-endian TIFF header and a single IFD entry
+    // for the orientation
+    const exif = [0x45, 0x78, 0x69, 0x66, 0x00, 0x00]; // "Exif\0\0"
+    exif.push(0x4d, 0x4d, 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08); // "MM", 42, IFD offset
+    exif.push(0x00, 0x01); // Entry count
+    exif.push(0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01); // Orientation, SHORT, 1
+    exif.push(0x00, opts.orientation, 0x00, 0x00); // Value
+    exif.push(0x00, 0x00, 0x00, 0x00); // No next IFD
+    bytes.push(0xff, 0xe1, 0x00, exif.length + 2, ...exif);
+  }
 
   // SOF0 (Start of Frame - Baseline DCT)
   bytes.push(0xff, 0xc0); // SOF0 marker

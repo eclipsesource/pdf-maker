@@ -1,8 +1,9 @@
-import { type PDFImage, PDFPage } from '@ralfstx/pdf-core';
+import { PDFPage } from '@ralfstx/pdf-core';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { Size } from '../box.ts';
 import type { ImageObject } from '../frame.ts';
+import type { BitmapImage } from '../image-loader.ts';
 import type { Page } from '../page.ts';
 import { fakeImage, fakeSvgImage, getContentStream } from '../test/test-utils.ts';
 import { renderImage } from './render-image.ts';
@@ -11,7 +12,7 @@ describe('renderImage', () => {
   const pos = { x: 10, y: 20 };
   let page: Page;
   let size: Size;
-  let image: PDFImage;
+  let image: BitmapImage;
 
   beforeEach(() => {
     size = { width: 500, height: 800 };
@@ -28,6 +29,23 @@ describe('renderImage', () => {
     expect(getContentStream(page)).toEqual(
       ['q', '1 0 0 1 11 738 cm', '30 0 0 40 0 0 cm', '/image:100x150-43348634 Do', 'Q'].join('\n'),
     );
+  });
+
+  it.each([
+    [2, '-30 0 0 40 30 0 cm'],
+    [3, '-30 0 0 -40 30 40 cm'],
+    [4, '30 0 0 -40 0 40 cm'],
+    [5, '0 -40 -30 0 30 40 cm'],
+    [6, '0 -40 30 0 0 40 cm'],
+    [7, '0 40 30 0 0 0 cm'],
+    [8, '0 40 -30 0 30 0 cm'],
+  ] as const)('applies orientation %i', (orientation, matrix) => {
+    const rotated = { ...image, orientation };
+    const obj: ImageObject = { type: 'image', image: rotated, x: 1, y: 2, width: 30, height: 40 };
+
+    renderImage(obj, page, pos);
+
+    expect(getContentStream(page).split('\n')[2]).toEqual(matrix);
   });
 
   it('renders SVG image object scaled to its intrinsic size', () => {
