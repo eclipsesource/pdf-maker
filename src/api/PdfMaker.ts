@@ -1,4 +1,5 @@
-import { FontStore } from '../font-store.ts';
+import { FontStore, readFontDef } from '../font-store.ts';
+import type { FontDef } from '../fonts.ts';
 import { createImageLoader } from '../image-loader.ts';
 import { layoutPages } from '../layout/layout.ts';
 import type { MakerCtx } from '../maker-ctx.ts';
@@ -18,12 +19,8 @@ export type FontConfig = {
  * Generates PDF documents.
  */
 export class PdfMaker {
-  #fontStore: FontStore;
+  readonly #fontDefs: FontDef[] = [];
   #resourceRoot?: string;
-
-  constructor() {
-    this.#fontStore = new FontStore();
-  }
 
   /**
    * Registers a font to be used in generated PDFs.
@@ -34,7 +31,7 @@ export class PdfMaker {
    * the meta data cannot be extracted from the font.
    */
   registerFont(data: Uint8Array, config?: FontConfig): void {
-    this.#fontStore.registerFont(data, config);
+    this.#fontDefs.push(readFontDef(data, config));
   }
 
   /**
@@ -56,7 +53,8 @@ export class PdfMaker {
   async makePdf(definition: DocumentDefinition): Promise<Uint8Array> {
     const def = readAs(definition, 'definition', readDocumentDefinition);
     const ctx: MakerCtx = {
-      fontStore: this.#fontStore,
+      // Copy, so that fonts registered meanwhile don't affect this document
+      fontStore: new FontStore([...this.#fontDefs]),
       imageLoader: createImageLoader(this.#resourceRoot),
       shapeCache: new Map(),
     };

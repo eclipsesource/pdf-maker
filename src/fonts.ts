@@ -1,5 +1,3 @@
-import type { PDFEmbeddedFont } from '@ralfstx/pdf-core';
-
 import type { FontStyle, FontWeight } from './api/text.ts';
 import { printValue } from './util/print-value.ts';
 
@@ -11,7 +9,6 @@ export type FontDef = {
   style: FontStyle;
   weight: number;
   data: Uint8Array;
-  pdfFont?: PDFEmbeddedFont;
 };
 
 export type FontSelector = {
