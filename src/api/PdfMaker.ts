@@ -1,4 +1,8 @@
+import { PDFEmbeddedFont } from '@ralfstx/pdf-core';
+
 import { FontStore } from '../font-store.ts';
+import type { FontDef } from '../fonts.ts';
+import { weightToNumber } from '../fonts.ts';
 import { createImageLoader } from '../image-loader.ts';
 import { layoutPages } from '../layout/layout.ts';
 import type { MakerCtx } from '../maker-ctx.ts';
@@ -18,23 +22,26 @@ export type FontConfig = {
  * Generates PDF documents.
  */
 export class PdfMaker {
-  #fontStore: FontStore;
+  readonly #fontDefs: FontDef[] = [];
   #resourceRoot?: string;
-
-  constructor() {
-    this.#fontStore = new FontStore();
-  }
 
   /**
    * Registers a font to be used in generated PDFs.
    *
    * @param data The font data. Must be in OpenType (OTF) or TrueType
    * (TTF) format.
-   * @param config Additional configuration of the font, only needed if
-   * the meta data cannot be extracted from the font.
+   * @param config Additional configuration that overrides the meta data
+   * of the font. Only needed if the meta data cannot be extracted from
+   * the font.
    */
   registerFont(data: Uint8Array, config?: FontConfig): void {
-    this.#fontStore.registerFont(data, config);
+    const font = new PDFEmbeddedFont(data);
+    this.#fontDefs.push({
+      family: config?.family ?? font.familyName,
+      style: config?.style ?? font.style,
+      weight: weightToNumber(config?.weight ?? font.weight),
+      data,
+    });
   }
 
   /**
@@ -56,7 +63,8 @@ export class PdfMaker {
   async makePdf(definition: DocumentDefinition): Promise<Uint8Array> {
     const def = readAs(definition, 'definition', readDocumentDefinition);
     const ctx: MakerCtx = {
-      fontStore: this.#fontStore,
+      // Copy, so that fonts registered meanwhile don't affect this document
+      fontStore: new FontStore([...this.#fontDefs]),
       imageLoader: createImageLoader(this.#resourceRoot),
       shapeCache: new Map(),
     };

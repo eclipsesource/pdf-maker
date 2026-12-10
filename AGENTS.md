@@ -191,14 +191,13 @@ Walks the frame tree and emits PDF content-stream operators via
 
 ### Font Handling
 
-`FontStore` (`src/font-store.ts`) is the central font registry:
-
 - Fonts are registered as raw OTF/TTF `Uint8Array` data. Family name,
   style, and weight are extracted from the font or overridden via config.
 - Font selection uses a CSS-like algorithm: match family, then style (with
   italic/oblique fallback), then weight (with the standard CSS weight
   fallback rules from MDN).
-- Selected fonts are cached by `(family, style, weight)` key.
+- Font instances collect the glyphs to embed, so they must not be shared
+  between documents.
 
 ## Conventions
 

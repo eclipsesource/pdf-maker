@@ -1,17 +1,15 @@
-import type { PDFEmbeddedFont } from '@ralfstx/pdf-core';
-
 import type { FontStyle, FontWeight } from './api/text.ts';
 import { printValue } from './util/print-value.ts';
 
 /**
- * The resolved definition of a font.
+ * A registered font. Family, style, and weight are used to select the
+ * font and may differ from the font's own metadata.
  */
 export type FontDef = {
   family: string;
   style: FontStyle;
   weight: number;
   data: Uint8Array;
-  pdfFont?: PDFEmbeddedFont;
 };
 
 export type FontSelector = {

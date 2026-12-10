@@ -1,35 +1,24 @@
 import { PDFEmbeddedFont, type PDFFont } from '@ralfstx/pdf-core';
 
-import type { FontConfig } from './api/PdfMaker.ts';
 import type { FontWeight } from './api/text.ts';
 import type { FontDef, FontSelector } from './fonts.ts';
 import { weightToNumber } from './fonts.ts';
 
+/**
+ * Selects fonts for a single document. Must not be shared between
+ * documents, since font instances collect the glyphs to embed.
+ */
 export class FontStore {
   readonly #fontDefs: FontDef[];
-  #fontCache: Record<string, Promise<PDFFont>> = {};
+  readonly #fonts = new Map<FontDef, PDFFont>();
 
-  constructor() {
-    this.#fontDefs = [];
-  }
-
-  registerFont(data: Uint8Array, config?: FontConfig): void {
-    const pdfFont = new PDFEmbeddedFont(data);
-    const family = config?.family ?? pdfFont.familyName;
-    const style = config?.style ?? pdfFont.style;
-    const weight = weightToNumber(config?.weight ?? pdfFont.weight);
-    this.#fontDefs.push({ family, style, weight, data, pdfFont });
-    this.#fontCache = {}; // Invalidate cache
+  constructor(fontDefs: FontDef[] = []) {
+    this.#fontDefs = fontDefs;
   }
 
   async selectFont(selector: FontSelector): Promise<PDFFont> {
-    const cacheKey = [
-      selector.fontFamily ?? 'any',
-      selector.fontStyle ?? 'normal',
-      selector.fontWeight ?? 'normal',
-    ].join(':');
     try {
-      return await (this.#fontCache[cacheKey] ??= this._loadFont(selector));
+      return await this._loadFont(selector);
     } catch (error) {
       const { fontFamily: family, fontStyle: style, fontWeight: weight } = selector;
       const selectorStr = `'${family}', style=${style ?? 'normal'}, weight=${weight ?? 'normal'}`;
@@ -38,8 +27,13 @@ export class FontStore {
   }
 
   _loadFont(selector: FontSelector): Promise<PDFFont> {
-    const selectedFontDef = selectFontDef(this.#fontDefs, selector);
-    return Promise.resolve(selectedFontDef.pdfFont ?? new PDFEmbeddedFont(selectedFontDef.data));
+    const fontDef = selectFontDef(this.#fontDefs, selector);
+    let font = this.#fonts.get(fontDef);
+    if (!font) {
+      font = new PDFEmbeddedFont(fontDef.data);
+      this.#fonts.set(fontDef, font);
+    }
+    return Promise.resolve(font);
   }
 }
 
