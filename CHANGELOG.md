@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- A `PdfMaker` that creates several PDFs no longer embeds the glyphs of
+  earlier PDFs in later ones.
+
 ## [0.7.0] - 2026-12-06
 
 ### Added

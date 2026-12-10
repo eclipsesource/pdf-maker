@@ -5,21 +5,25 @@ import type { FontWeight } from './api/text.ts';
 import type { FontDef, FontSelector } from './fonts.ts';
 import { weightToNumber } from './fonts.ts';
 
+export function readFontDef(data: Uint8Array, config?: FontConfig): FontDef {
+  // Only used to read the metadata. Each document needs its own font
+  // instances, since they collect the glyphs to embed.
+  const pdfFont = new PDFEmbeddedFont(data);
+  const family = config?.family ?? pdfFont.familyName;
+  const style = config?.style ?? pdfFont.style;
+  const weight = weightToNumber(config?.weight ?? pdfFont.weight);
+  return { family, style, weight, data };
+}
+
+/**
+ * Selects fonts for a single document.
+ */
 export class FontStore {
   readonly #fontDefs: FontDef[];
-  #fontCache: Record<string, Promise<PDFFont>> = {};
+  readonly #fontCache: Record<string, Promise<PDFFont>> = {};
 
-  constructor() {
-    this.#fontDefs = [];
-  }
-
-  registerFont(data: Uint8Array, config?: FontConfig): void {
-    const pdfFont = new PDFEmbeddedFont(data);
-    const family = config?.family ?? pdfFont.familyName;
-    const style = config?.style ?? pdfFont.style;
-    const weight = weightToNumber(config?.weight ?? pdfFont.weight);
-    this.#fontDefs.push({ family, style, weight, data, pdfFont });
-    this.#fontCache = {}; // Invalidate cache
+  constructor(fontDefs: FontDef[] = []) {
+    this.#fontDefs = fontDefs;
   }
 
   async selectFont(selector: FontSelector): Promise<PDFFont> {
@@ -39,7 +43,7 @@ export class FontStore {
 
   _loadFont(selector: FontSelector): Promise<PDFFont> {
     const selectedFontDef = selectFontDef(this.#fontDefs, selector);
-    return Promise.resolve(selectedFontDef.pdfFont ?? new PDFEmbeddedFont(selectedFontDef.data));
+    return Promise.resolve(new PDFEmbeddedFont(selectedFontDef.data));
   }
 }
 

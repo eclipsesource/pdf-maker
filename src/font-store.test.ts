@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import type { PDFEmbeddedFont } from '@ralfstx/pdf-core';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FontStore } from './font-store.ts';
+import { FontStore, readFontDef } from './font-store.ts';
+import type { FontDef } from './fonts.ts';
 import { mkData } from './test/test-utils.ts';
 
 vi.mock('@ralfstx/pdf-core', async (importOriginal) => {
@@ -38,7 +39,7 @@ vi.mock('@ralfstx/pdf-core', async (importOriginal) => {
 });
 
 describe('FontStore', () => {
-  describe('registerFont', () => {
+  describe('readFontDef', () => {
     let robotoRegular: Uint8Array;
     let robotoLightItalic: Uint8Array;
 
@@ -51,10 +52,8 @@ describe('FontStore', () => {
       );
     });
 
-    it('registers font with extracted config', async () => {
-      const store = new FontStore();
-      store.registerFont(robotoRegular);
-      store.registerFont(robotoLightItalic);
+    it('reads family, style, and weight from the font', async () => {
+      const store = new FontStore([readFontDef(robotoRegular), readFontDef(robotoLightItalic)]);
 
       const selected1 = await store.selectFont({ fontFamily: 'Roboto' });
       const selected2 = await store.selectFont({
@@ -67,14 +66,11 @@ describe('FontStore', () => {
       expect(selected2.fontName).toBe('Roboto Light Italic');
     });
 
-    it('registers font with custom config', async () => {
-      const store = new FontStore();
-      store.registerFont(robotoRegular, { family: 'Custom Name', weight: 'bold' });
-      store.registerFont(robotoLightItalic, {
-        family: 'Custom Name',
-        weight: 400,
-        style: 'normal',
-      });
+    it('lets the config override the font metadata', async () => {
+      const store = new FontStore([
+        readFontDef(robotoRegular, { family: 'Custom Name', weight: 'bold' }),
+        readFontDef(robotoLightItalic, { family: 'Custom Name', weight: 400, style: 'normal' }),
+      ]);
 
       const selected1 = await store.selectFont({ fontFamily: 'Custom Name' });
       const selected2 = await store.selectFont({ fontFamily: 'Custom Name', fontWeight: 'bold' });
@@ -116,9 +112,7 @@ describe('FontStore', () => {
     });
 
     it('rejects when no matching font style can be found', async () => {
-      const store = new FontStore();
-      registerFakeFont(store, 'Test');
-      registerFakeFont(store, 'Test', { weight: 700 });
+      const store = new FontStore([fakeFontDef('Test'), fakeFontDef('Test', { weight: 700 })]);
 
       await expect(store.selectFont({ fontFamily: 'Test', fontStyle: 'italic' })).rejects.toThrow(
         new Error("Could not load font for 'Test', style=italic, weight=normal", {
@@ -162,11 +156,12 @@ describe('FontStore', () => {
     });
 
     it('falls back to oblique when no italic font can be found', async () => {
-      const store = new FontStore();
-      registerFakeFont(store, 'Test');
-      registerFakeFont(store, 'Test', { style: 'oblique' });
-      registerFakeFont(store, 'Test', { weight: 700 });
-      registerFakeFont(store, 'Test', { style: 'oblique', weight: 700 });
+      const store = new FontStore([
+        fakeFontDef('Test'),
+        fakeFontDef('Test', { style: 'oblique' }),
+        fakeFontDef('Test', { weight: 700 }),
+        fakeFontDef('Test', { style: 'oblique', weight: 700 }),
+      ]);
 
       await expect(store.selectFont({ fontFamily: 'Test', fontStyle: 'italic' })).resolves.toEqual(
         expect.objectContaining({ fontName: 'MockFont:Test:oblique:400' }),
@@ -174,11 +169,12 @@ describe('FontStore', () => {
     });
 
     it('falls back to italic when no oblique font can be found', async () => {
-      const store = new FontStore();
-      registerFakeFont(store, 'Test');
-      registerFakeFont(store, 'Test', { style: 'italic' });
-      registerFakeFont(store, 'Test', { weight: 700 });
-      registerFakeFont(store, 'Test', { style: 'italic', weight: 700 });
+      const store = new FontStore([
+        fakeFontDef('Test'),
+        fakeFontDef('Test', { style: 'italic' }),
+        fakeFontDef('Test', { weight: 700 }),
+        fakeFontDef('Test', { style: 'italic', weight: 700 }),
+      ]);
 
       const font = await store.selectFont({ fontFamily: 'Test', fontStyle: 'italic' });
 
@@ -215,25 +211,21 @@ describe('FontStore', () => {
   });
 });
 
-function registerFakeFont(
-  store: FontStore,
-  family: string,
-  options?: { style?: string; weight?: number },
-) {
+function fakeFontDef(family: string, options?: { style?: string; weight?: number }): FontDef {
   const style = options?.style ?? 'normal';
   const weight = options?.weight ?? 400;
   const data = mkData([family, style, weight].join(':'));
-  store.registerFont(data, { family, style: style as 'normal', weight });
+  return readFontDef(data, { family, style: style as 'normal', weight });
 }
 
 function createTestStore(): FontStore {
-  const store = new FontStore();
-  registerFakeFont(store, 'Test');
-  registerFakeFont(store, 'Test', { style: 'italic' });
-  registerFakeFont(store, 'Test', { style: 'oblique' });
-  registerFakeFont(store, 'Test', { weight: 700 });
-  registerFakeFont(store, 'Test', { style: 'italic', weight: 700 });
-  registerFakeFont(store, 'Test', { style: 'oblique', weight: 700 });
-  registerFakeFont(store, 'Other');
-  return store;
+  return new FontStore([
+    fakeFontDef('Test'),
+    fakeFontDef('Test', { style: 'italic' }),
+    fakeFontDef('Test', { style: 'oblique' }),
+    fakeFontDef('Test', { weight: 700 }),
+    fakeFontDef('Test', { style: 'italic', weight: 700 }),
+    fakeFontDef('Test', { style: 'oblique', weight: 700 }),
+    fakeFontDef('Other'),
+  ]);
 }
