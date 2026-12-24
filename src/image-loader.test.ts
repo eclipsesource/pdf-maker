@@ -256,6 +256,15 @@ describe('createBitmapImage', () => {
 
     expect(image).toEqual(expect.objectContaining({ width: 50, height: 100, orientation }));
   });
+
+  it.each([
+    [0, 10],
+    [10, 0],
+  ])('throws for image of size %i x %i', (width, height) => {
+    const pdfImage = PDFImage.fromJpeg(createTestJpeg(width, height));
+
+    expect(() => createBitmapImage(pdfImage)).toThrow('Image has no size');
+  });
 });
 
 function svgDataUrl(content: string) {

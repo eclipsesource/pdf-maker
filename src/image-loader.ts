@@ -53,6 +53,8 @@ export function createBitmapImage(pdfImage: PDFImage): BitmapImage {
   const { resolution, orientation } = pdfImage;
   const width = (pdfImage.width * 72) / (resolution?.x ?? 72);
   const height = (pdfImage.height * 72) / (resolution?.y ?? 72);
+  // An image without a size cannot be scaled
+  if (!(width > 0 && height > 0)) throw new Error('Image has no size');
   // Orientations 5 to 8 rotate the image by 90 degrees
   return orientation >= 5
     ? { pdfImage, width: height, height: width, orientation }

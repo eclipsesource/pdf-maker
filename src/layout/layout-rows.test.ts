@@ -30,6 +30,14 @@ describe('layout-rows', () => {
       expect(remainder).toBeUndefined();
     });
 
+    it('creates empty frame for empty rows array with auto width', async () => {
+      const block: RowsBlock = { type: 'rows', rows: [], autoWidth: true };
+
+      const { frame } = await layoutRowsContent(block, box, ctx);
+
+      expect(frame).toEqual({ children: [], width: 0, height: 0 });
+    });
+
     it('creates child for row with fixed width and height', async () => {
       const block: RowsBlock = { type: 'rows', rows: [{ type: 'empty', width: 100, height: 50 }] };
 

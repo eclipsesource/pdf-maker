@@ -130,6 +130,7 @@ export async function layoutRowsContent(
   // compute max row width only if needed
   const width = block.autoWidth
     ? Math.max(
+        0, // for a block without rows
         ...frames.map((frame, idx) => {
           const row = block.rows[idx];
           const marginX = row.margin ? row.margin.left + row.margin.right : 0;
