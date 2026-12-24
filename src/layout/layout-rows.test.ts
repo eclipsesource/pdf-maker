@@ -7,7 +7,7 @@ import type { MakerCtx } from '../maker-ctx.ts';
 import type { Block, RowsBlock, ShapedTextBlock } from '../read/read-block.ts';
 import { extractTextRows, fakeFont, range, span } from '../test/test-utils.ts';
 import { getGlyphRunText } from '../text.ts';
-import { layoutRowsContent } from './layout-rows.ts';
+import { layoutRowsContent, measureRowsContent } from './layout-rows.ts';
 
 describe('layout-rows', () => {
   let ctx: MakerCtx;
@@ -688,6 +688,27 @@ describe('layout-rows', () => {
         expect(extractTextRows(frame)).toEqual([]);
         expect(remainder).toEqual({ type: 'rows', rows: rows.slice(-1) });
       });
+    });
+  });
+
+  describe('measureRowsContent', () => {
+    it('returns zero for empty rows', async () => {
+      const block: RowsBlock = { type: 'rows', rows: [] };
+
+      expect(await measureRowsContent(block, ctx)).toEqual({ min: 0, max: 0 });
+    });
+
+    it('returns widest row, including margins', async () => {
+      const margin = { left: 5, right: 6, top: 7, bottom: 8 };
+      const block: RowsBlock = {
+        type: 'rows',
+        rows: [
+          { type: 'text', text: [span('foo bar')], margin },
+          { type: 'text', text: [span('barbaz')] },
+        ],
+      };
+
+      expect(await measureRowsContent(block, ctx)).toEqual({ min: 60, max: 70 + 11 });
     });
   });
 });

@@ -3,7 +3,7 @@ import type { ImageObject, RenderObject } from '../frame.ts';
 import type { LoadedImage } from '../image-loader.ts';
 import type { MakerCtx } from '../maker-ctx.ts';
 import type { ImageBlock } from '../read/read-block.ts';
-import type { LayoutContent } from './layout.ts';
+import type { LayoutContent, WidthRange } from './layout.ts';
 
 export async function layoutImageContent(
   block: ImageBlock,
@@ -29,6 +29,19 @@ export async function layoutImageContent(
       height,
     },
   };
+}
+
+/**
+ * Measures the width of the image at its natural size. An image has no smallest width since
+ * it is scaled down to fit.
+ */
+export async function measureImageContent(block: ImageBlock, ctx: MakerCtx): Promise<WidthRange> {
+  const image = await ctx.imageLoader(block.image);
+  if (block.height == null) return { min: 0, max: image.width };
+  // With a fixed height, the image is scaled to fit the height inside the padding.
+  const paddingY = block.padding ? block.padding.top + block.padding.bottom : 0;
+  const height = Math.max(0, block.height - paddingY);
+  return { min: 0, max: (image.width * height) / image.height };
 }
 
 function getScale(image: Size, box: Size, fixedWidth: boolean, fixedHeight: boolean): number {

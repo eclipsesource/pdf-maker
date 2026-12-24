@@ -10,7 +10,7 @@ import type { Block, ShapedTextBlock, TextBlock } from '../read/read-block.ts';
 import { extractTextRows, fakeFont, range, span } from '../test/test-utils.ts';
 import type { TextSegment } from '../text.ts';
 import { getGlyphRunText } from '../text.ts';
-import { layoutTextContent } from './layout-text.ts';
+import { layoutTextContent, measureTextContent } from './layout-text.ts';
 
 describe('layout-text', () => {
   let defaultFont: PDFFont;
@@ -505,6 +505,56 @@ describe('layout-text', () => {
 
       expect(extractTextRows(frame).join()).toMatch(/^foo.*foo$/);
       expect(remainder).toBeUndefined();
+    });
+  });
+
+  describe('measureTextContent', () => {
+    it('returns longest word and unwrapped width', async () => {
+      const block: TextBlock = { type: 'text', text: [span('foo barbaz qux')] };
+
+      expect(await measureTextContent(block, ctx)).toEqual({ min: 60, max: 140 });
+    });
+
+    it('returns zero for empty text', async () => {
+      const block: TextBlock = { type: 'text', text: [] };
+
+      expect(await measureTextContent(block, ctx)).toEqual({ min: 0, max: 0 });
+    });
+
+    it('returns widest line for text with newlines', async () => {
+      const block: TextBlock = { type: 'text', text: [span('foo bar\nbaz')] };
+
+      expect(await measureTextContent(block, ctx)).toEqual({ min: 30, max: 70 });
+    });
+
+    it('ignores whitespace at line ends', async () => {
+      const block: TextBlock = { type: 'text', text: [span('foo \nbar ')] };
+
+      expect(await measureTextContent(block, ctx)).toEqual({ min: 30, max: 30 });
+    });
+
+    it('ignores whitespace after a newline in the next span', async () => {
+      const block: TextBlock = { type: 'text', text: [span('aaaa\n'), span('   bbbb')] };
+
+      expect(await measureTextContent(block, ctx)).toEqual({ min: 40, max: 40 });
+    });
+
+    it('does not return a smallest width above the unwrapped width', async () => {
+      const block: TextBlock = { type: 'text', text: [span('ab\u00ad')] };
+
+      expect(await measureTextContent(block, ctx)).toEqual({ min: 20, max: 20 });
+    });
+
+    it('does not break words across spans', async () => {
+      const block: TextBlock = { type: 'text', text: [span('foo'), span('bar baz')] };
+
+      expect(await measureTextContent(block, ctx)).toEqual({ min: 60, max: 100 });
+    });
+
+    it('includes hyphen that is shown at a soft hyphen', async () => {
+      const block: TextBlock = { type: 'text', text: [span('foo\u00adba')] };
+
+      expect(await measureTextContent(block, ctx)).toEqual({ min: 40, max: 50 });
     });
   });
 });

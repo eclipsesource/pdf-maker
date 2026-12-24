@@ -4,8 +4,14 @@ import type { Frame } from '../frame.ts';
 import type { MakerCtx } from '../maker-ctx.ts';
 import type { Block, RowsBlock } from '../read/read-block.ts';
 import { compact, omit } from '../util/utils.ts';
-import type { LayoutContent, LayoutOptions } from './layout.ts';
-import { avoidsBreakInside, isBreakPossible, layoutBlock, withoutTopMargin } from './layout.ts';
+import type { LayoutContent, LayoutOptions, WidthRange } from './layout.ts';
+import {
+  avoidsBreakInside,
+  isBreakPossible,
+  layoutBlock,
+  measureBlockWidth,
+  withoutTopMargin,
+} from './layout.ts';
 
 export async function layoutRowsContent(
   block: RowsBlock,
@@ -144,6 +150,21 @@ export async function layoutRowsContent(
     remainder,
     ...(forcedBreak ? { forcedBreak } : undefined),
   };
+}
+
+/**
+ * Measures the width of the widest row, including its margin.
+ */
+export async function measureRowsContent(block: RowsBlock, ctx: MakerCtx): Promise<WidthRange> {
+  let min = 0;
+  let max = 0;
+  for (const row of block.rows) {
+    const range = await measureBlockWidth(row, ctx);
+    const marginX = row.margin ? row.margin.left + row.margin.right : 0;
+    min = Math.max(min, range.min + marginX);
+    max = Math.max(max, range.max + marginX);
+  }
+  return { min, max };
 }
 
 /**

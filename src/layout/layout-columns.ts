@@ -2,8 +2,12 @@ import type { Box } from '../box.ts';
 import type { Frame } from '../frame.ts';
 import type { MakerCtx } from '../maker-ctx.ts';
 import type { Block, ColumnsBlock } from '../read/read-block.ts';
-import type { LayoutContent } from './layout.ts';
-import { layoutBlock } from './layout.ts';
+import type { LayoutContent, WidthRange } from './layout.ts';
+import { layoutBlock, measureBlockWidth } from './layout.ts';
+
+// Columns that are sized by a measured width get a bit more than that, so that rounding
+// errors, e.g. from subtracting the padding, don't wrap a text that was measured to fit.
+const epsilon = 1e-6;
 
 export async function layoutColumnsContent(
   block: ColumnsBlock,
@@ -15,42 +19,59 @@ export async function layoutColumnsContent(
   let remainingWidth = box.width;
   let maxColHeight = 0;
 
-  const layoutColumn = async (column: Block, idx: number) => {
-    const marginX = column.margin ? column.margin.left + column.margin.right : 0;
+  const isFixed = (column: Block) => column.width != null;
+  // Columns of an auto width block are sized by their content, too.
+  const isAuto = (column: Block) => !isFixed(column) && !!(column.autoWidth || block.autoWidth);
+
+  /** Lays out a column in the given width, which does not include the margin. */
+  const layoutColumn = async (column: Block, idx: number, width: number) => {
     const marginY = column.margin ? column.margin.top + column.margin.bottom : 0;
-    const width = column.width ?? (column.autoWidth ? remainingWidth : remainingColWidth) - marginX;
     const height = column.height ?? box.height;
     const colBox = { x: 0, y: 0, width, height };
-    const autoWidth = column.width == null && (column.autoWidth || block.autoWidth);
-    const { frame } = await layoutBlock({ ...column, autoWidth }, colBox, ctx, {
+    const { frame } = await layoutBlock({ ...column, autoWidth: isAuto(column) }, colBox, ctx, {
       keepTogether: true,
     });
     children[idx] = frame;
-    remainingWidth -= frame.width + marginX;
+    remainingWidth -= frame.width + getMarginX(column);
     maxColHeight = Math.max(maxColHeight, frame.height + marginY);
   };
 
   // layout fixed columns first
   for (const [idx, column] of block.columns.entries()) {
-    if (column.width != null) {
-      await layoutColumn(column, idx);
+    if (isFixed(column)) {
+      await layoutColumn(column, idx, column.width!);
     }
   }
 
-  // layout auto width columns in the remaining width
-  for (const [idx, column] of block.columns.entries()) {
-    if (column.autoWidth) {
-      await layoutColumn(column, idx);
+  const autoColumns = [...block.columns.entries()].filter(([, column]) => isAuto(column));
+  const flexColumns = [...block.columns.entries()].filter(
+    ([, column]) => !isFixed(column) && !isAuto(column),
+  );
+
+  // layout auto width columns, which share the width that the other columns don't need
+  let flexRanges = flexColumns.map(() => ({ min: 0, max: Infinity }));
+  if (autoColumns.length) {
+    // Leave room for the margins and the smallest width of the columns that are laid out later.
+    flexRanges = await Promise.all(
+      flexColumns.map(async ([, col]) => {
+        const range = await measureBlockWidth(col, ctx);
+        return { min: range.min + getMarginX(col) + epsilon, max: Infinity };
+      }),
+    );
+    const reserved =
+      sum(flexRanges.map((range) => range.min)) +
+      sum(autoColumns.map(([, col]) => getMarginX(col)));
+    const ranges = await Promise.all(autoColumns.map(([, col]) => measureBlockWidth(col, ctx)));
+    const widths = shareWidth(ranges, remainingWidth - reserved);
+    for (const [i, [idx, column]] of autoColumns.entries()) {
+      await layoutColumn(column, idx, widths[i] + epsilon);
     }
   }
 
-  // divide the remaining width among all remaining columns and layout those
-  const remainingColCount = block.columns.filter((_, idx) => !children[idx]).length;
-  const remainingColWidth = remainingColCount ? Math.max(0, remainingWidth) / remainingColCount : 0;
-  for (const [idx, column] of block.columns.entries()) {
-    if (!children[idx]) {
-      await layoutColumn(column, idx);
-    }
+  // divide the remaining width among the remaining columns and layout those
+  const shares = shareWidth(flexRanges, remainingWidth);
+  for (const [i, [idx, column]] of flexColumns.entries()) {
+    await layoutColumn(column, idx, shares[i] - getMarginX(column));
   }
 
   // since we laid out columns out of order, we now need to set their correct x position
@@ -82,4 +103,61 @@ export async function layoutColumnsContent(
       height: maxColHeight,
     },
   };
+}
+
+/**
+ * Measures the total width of all columns, including their margins. All columns are measured
+ * by their content, although columns without a width share the width equally in the layout.
+ */
+export async function measureColumnsContent(
+  block: ColumnsBlock,
+  ctx: MakerCtx,
+): Promise<WidthRange> {
+  let min = 0;
+  let max = 0;
+  for (const column of block.columns) {
+    const range = await measureBlockWidth(column, ctx);
+    min += range.min + getMarginX(column);
+    max += range.max + getMarginX(column);
+  }
+  return { min, max };
+}
+
+/**
+ * Divides the given width equally among columns, but gives no column less than its smallest
+ * width or more than it needs. Columns that hit one of these limits leave the difference to
+ * the others.
+ */
+function shareWidth(ranges: WidthRange[], width: number): number[] {
+  const widths: number[] = [];
+  let rest = width;
+  let open = ranges.map((_, idx) => idx);
+  while (open.length) {
+    const share = rest / open.length;
+    const tooSmall = open.filter((idx) => ranges[idx].min > share);
+    const tooLarge = open.filter((idx) => ranges[idx].max < share);
+    if (!tooSmall.length && !tooLarge.length) {
+      open.forEach((idx) => (widths[idx] = share));
+      break;
+    }
+    // Settle only the limits that are off by more in total, as in CSS flexbox. Settling
+    // both at once could fix a column to a limit that it would not hit in the end.
+    const missing = sum(tooSmall.map((idx) => ranges[idx].min - share));
+    const spare = sum(tooLarge.map((idx) => share - ranges[idx].max));
+    const settled = missing >= spare ? tooSmall : tooLarge;
+    for (const idx of settled) {
+      widths[idx] = missing >= spare ? ranges[idx].min : ranges[idx].max;
+      rest -= widths[idx];
+    }
+    open = open.filter((idx) => !settled.includes(idx));
+  }
+  return widths;
+}
+
+function getMarginX(block: Block): number {
+  return block.margin ? block.margin.left + block.margin.right : 0;
+}
+
+function sum(values: number[]): number {
+  return values.reduce((total, value) => total + value, 0);
 }

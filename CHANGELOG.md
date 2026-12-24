@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- Columns with `width: 'auto'` no longer squeeze the columns after them.
+  When they don't all fit, they now share the available width.
 - A `PdfMaker` that creates several PDFs no longer embeds the glyphs of
   earlier PDFs in later ones.
 

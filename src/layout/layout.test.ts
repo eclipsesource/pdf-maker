@@ -18,7 +18,13 @@ import type { PageInfo } from '../read/read-document.ts';
 import { readDocumentDefinition } from '../read/read-document.ts';
 import { fakeFont, p, range } from '../test/test-utils.ts';
 import { getGlyphRunText } from '../text.ts';
-import { avoidsBreakInside, isBreakPossible, layoutBlock, layoutPages } from './layout.ts';
+import {
+  avoidsBreakInside,
+  isBreakPossible,
+  layoutBlock,
+  layoutPages,
+  measureBlockWidth,
+} from './layout.ts';
 
 const defaultPageSize = paperSizes.A4;
 
@@ -573,6 +579,27 @@ describe('layout', () => {
       ];
 
       expect(isBreakPossible(blocks, 0)).toBe(true);
+    });
+  });
+
+  describe('measureBlockWidth', () => {
+    const padding = { left: 1, right: 2, top: 3, bottom: 4 };
+
+    it('returns zero for empty block', async () => {
+      expect(await measureBlockWidth({ type: 'empty' }, ctx)).toEqual({ min: 0, max: 0 });
+    });
+
+    it('returns fixed width, which includes the padding', async () => {
+      const block: Block = { type: 'empty', width: 100, padding };
+
+      expect(await measureBlockWidth(block, ctx)).toEqual({ min: 100, max: 100 });
+    });
+
+    it('adds padding to the width of the content', async () => {
+      const rows: Block[] = [{ type: 'empty', width: 100 }];
+      const block: Block = { type: 'rows', rows, padding };
+
+      expect(await measureBlockWidth(block, ctx)).toEqual({ min: 103, max: 103 });
     });
   });
 });

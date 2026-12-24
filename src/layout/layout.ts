@@ -11,10 +11,10 @@ import type { Block, RowsBlock } from '../read/read-block.ts';
 import type { DocumentDefinition } from '../read/read-document.ts';
 import { applyOrientation } from '../read/read-page-size.ts';
 import { pickDefined } from '../util/types.ts';
-import { layoutColumnsContent } from './layout-columns.ts';
-import { layoutImageContent } from './layout-image.ts';
-import { layoutRowsContent } from './layout-rows.ts';
-import { layoutTextContent } from './layout-text.ts';
+import { layoutColumnsContent, measureColumnsContent } from './layout-columns.ts';
+import { layoutImageContent, measureImageContent } from './layout-image.ts';
+import { layoutRowsContent, measureRowsContent } from './layout-rows.ts';
+import { layoutTextContent, measureTextContent } from './layout-text.ts';
 
 const defaultPageMargin = parseEdges('2cm');
 
@@ -82,6 +82,16 @@ export type LayoutContent = {
   frame: Omit<Frame, 'x' | 'y'>;
   remainder?: Block;
   forcedBreak?: boolean;
+};
+
+/**
+ * The widths a block can take when it is sized by its content.
+ */
+export type WidthRange = {
+  /** The smallest width that does not overflow, e.g. the longest word of a text. */
+  min: number;
+  /** The width needed to show the content without wrapping. */
+  max: number;
 };
 
 export async function layoutPages(def: DocumentDefinition, ctx: MakerCtx): Promise<Page[]> {
@@ -226,6 +236,33 @@ async function layoutBlockContent(
           width: block.width ?? (block.autoWidth ? 0 : box.width),
         },
       };
+  }
+}
+
+/**
+ * Measures the width range of a block, including its padding but not its margin.
+ * Children without a fixed width are measured by their content, as in a block with
+ * `auto` width.
+ */
+export async function measureBlockWidth(block: Block, ctx: MakerCtx): Promise<WidthRange> {
+  if (block.width != null) return { min: block.width, max: block.width };
+  const content = await measureBlockContent(block, ctx);
+  const paddingX = block.padding ? block.padding.left + block.padding.right : 0;
+  return { min: content.min + paddingX, max: content.max + paddingX };
+}
+
+async function measureBlockContent(block: Block, ctx: MakerCtx): Promise<WidthRange> {
+  switch (block.type) {
+    case 'text':
+      return await measureTextContent(block, ctx);
+    case 'image':
+      return await measureImageContent(block, ctx);
+    case 'columns':
+      return await measureColumnsContent(block, ctx);
+    case 'rows':
+      return await measureRowsContent(block, ctx);
+    case 'empty':
+      return { min: 0, max: 0 };
   }
 }
 

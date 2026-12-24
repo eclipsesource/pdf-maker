@@ -8,7 +8,7 @@ import type { TextBlock } from '../read/read-block.ts';
 import type { TextSegment } from '../text.ts';
 import { breakLine, extractTextSegments, flattenTextSegments } from '../text.ts';
 import { omit } from '../util/utils.ts';
-import type { LayoutContent, LayoutOptions } from './layout.ts';
+import type { LayoutContent, LayoutOptions, WidthRange } from './layout.ts';
 import { avoidsBreakInside, withoutTopMargin } from './layout.ts';
 
 export async function layoutTextContent(
@@ -35,6 +35,58 @@ export async function layoutTextContent(
     },
     remainder,
   };
+}
+
+/**
+ * Measures the width of the longest unbreakable part of the text and the width of the
+ * text without wrapping.
+ */
+export async function measureTextContent(block: TextBlock, ctx: MakerCtx): Promise<WidthRange> {
+  const segments =
+    'shapedText' in block
+      ? block.shapedText
+      : await extractTextSegments(block.text, ctx.fontStore, ctx.shapeCache);
+  let min = 0;
+  let max = 0;
+  let unbreakable = 0; // width of the current run of segments without a break opportunity
+  let line = 0; // width of the current unwrapped line, including whitespace
+  // Whitespace only counts when text follows, it is not rendered at the end of a line.
+  let space = 0;
+  let afterNewline = false;
+  for (const segment of segments) {
+    if (segment.type === 'newline') {
+      min = Math.max(min, unbreakable);
+      unbreakable = 0;
+      space = 0;
+      line = 0;
+      afterNewline = true;
+      continue;
+    }
+    // Whitespace at the start of a line that follows a newline is skipped by the layout.
+    if (segment.type === 'whitespace' && afterNewline) continue;
+    afterNewline = false;
+    line += segment.width;
+    if (segment.type === 'whitespace') {
+      if (segment.breakAfter) {
+        min = Math.max(min, unbreakable);
+        unbreakable = 0;
+        space = 0;
+      } else {
+        space += segment.width;
+      }
+      continue;
+    }
+    max = Math.max(max, line);
+    unbreakable += space + segment.width;
+    space = 0;
+    if (segment.breakAfter) {
+      min = Math.max(min, unbreakable + (segment.hyphen?.width ?? 0));
+      unbreakable = 0;
+    }
+  }
+  // A hyphen is only shown when the text breaks, so the unwrapped text can be narrower than
+  // a part that ends in a hyphen. The text never needs more than its unwrapped width.
+  return { min: Math.min(Math.max(min, unbreakable), max), max };
 }
 
 async function layoutText(block: TextBlock, box: Box, ctx: MakerCtx, opts?: LayoutOptions) {

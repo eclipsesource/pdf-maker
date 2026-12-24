@@ -452,8 +452,9 @@ supported.
 To arrange blocks horizontally, they can be included in a _columns_
 block. The width of each column can be set using the `width` property.
 When the width is set to `auto`, the column will shrink to the width of
-its content. The remaining space is distributed evenly across all
-columns that don't have a fixed width.
+its content. If there is not enough room for all `auto` columns, they
+share the available width. The remaining space is distributed evenly
+across all columns that have no width set.
 
 Column blocks can be created using the `columns()` function, which takes
 an array of blocks and an optional object with

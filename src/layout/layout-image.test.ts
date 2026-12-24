@@ -4,7 +4,7 @@ import type { Box } from '../box.ts';
 import type { MakerCtx } from '../maker-ctx.ts';
 import type { ImageBlock } from '../read/read-block.ts';
 import { fakeImage, fakeSvgImage } from '../test/test-utils.ts';
-import { layoutImageContent } from './layout-image.ts';
+import { layoutImageContent, measureImageContent } from './layout-image.ts';
 
 const mockImageLoader = vi.fn((selector: string) => {
   const match = /^(img|svg)-(\d+)-(\d+)$/.exec(selector);
@@ -200,6 +200,21 @@ describe('layout-image', () => {
       const { frame } = await layoutImageContent(block, box, ctx);
 
       expect(frame.objects).toEqual([expect.objectContaining({ type: 'image', x: 20, y: 30 })]);
+    });
+  });
+
+  describe('measureImageContent', () => {
+    it('returns natural width', async () => {
+      const block: ImageBlock = { type: 'image', image: 'img-300-200' };
+
+      expect(await measureImageContent(block, ctx)).toEqual({ min: 0, max: 300 });
+    });
+
+    it('returns scaled width for fixed height', async () => {
+      const padding = { left: 5, right: 5, top: 10, bottom: 10 };
+      const block: ImageBlock = { type: 'image', image: 'img-300-200', height: 120, padding };
+
+      expect(await measureImageContent(block, ctx)).toEqual({ min: 0, max: 150 });
     });
   });
 });
