@@ -30,14 +30,6 @@ describe('layout-rows', () => {
       expect(remainder).toBeUndefined();
     });
 
-    it('creates empty frame for empty rows array with auto width', async () => {
-      const block: RowsBlock = { type: 'rows', rows: [], autoWidth: true };
-
-      const { frame } = await layoutRowsContent(block, box, ctx);
-
-      expect(frame).toEqual({ children: [], width: 0, height: 0 });
-    });
-
     it('creates child for row with fixed width and height', async () => {
       const block: RowsBlock = { type: 'rows', rows: [{ type: 'empty', width: 100, height: 50 }] };
 
@@ -62,39 +54,6 @@ describe('layout-rows', () => {
       const { frame, remainder } = await layoutRowsContent(block, box, ctx);
 
       expect(frame.height).toEqual(50);
-      expect(remainder).toBeUndefined();
-    });
-
-    it('returns frame with fixed width for block with auto width', async () => {
-      const block: RowsBlock = {
-        type: 'rows',
-        rows: [{ type: 'empty', width: 100, height: 50 }],
-        autoWidth: true,
-      };
-
-      const { frame, remainder } = await layoutRowsContent(block, box, ctx);
-
-      expect(frame).toEqual(expect.objectContaining({ width: 100, height: 50 }));
-      expect(remainder).toBeUndefined();
-    });
-
-    it("passes auto width down to children that don't have a fixed width", async () => {
-      const block: RowsBlock = {
-        type: 'rows',
-        rows: [
-          { type: 'text', text: [span('foo')] },
-          { type: 'text', text: [span('bar')], width: 50 },
-        ],
-        autoWidth: true,
-      };
-
-      const { frame, remainder } = await layoutRowsContent(block, box, ctx);
-
-      expect(frame.children).toEqual([
-        expect.objectContaining({ width: 30 }), // intrinsic width
-        expect.objectContaining({ width: 50 }), // keeps fixed width
-      ]);
-      expect(frame.width).toEqual(50); // max width of children
       expect(remainder).toBeUndefined();
     });
 

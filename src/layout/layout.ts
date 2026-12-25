@@ -18,6 +18,8 @@ import { layoutTextContent, measureTextContent } from './layout-text.ts';
 
 const defaultPageMargin = parseEdges('2cm');
 
+const epsilon = 1e-6;
+
 // Layout principles
 // =================
 //
@@ -33,10 +35,11 @@ const defaultPageMargin = parseEdges('2cm');
 //    should take this exact width and the horizontal padding should be
 //    included in this width. When the width is set to 'auto', the frame
 //    should take the width needed to display its content plus the
-//    horizontal padding. This requires that the auto width property is
-//    propagated to the children of this block. When the width is
-//    neither set to a fixed value nor 'auto', the frame should take the
-//    full width of the content box.
+//    horizontal padding, but not more than the available width. This
+//    width is measured before the layout, so that the children of the
+//    block are laid out in a known width, like those of a block with a
+//    fixed width. When the width is neither set to a fixed value nor
+//    'auto', the frame should take the full width of the content box.
 // 6. When the `height` of a block is set to a fixed value, the frame
 //    should take this exact height and the vertical padding should be
 //    included in this height. Otherwise, the frame should take the
@@ -191,11 +194,15 @@ export async function layoutBlock(
   opts?: LayoutOptions,
 ): Promise<LayoutResult> {
   const padding = block.padding ?? ZERO_EDGES;
+  const autoWidth = await getAutoWidth(block, box, ctx);
+  const width = block.width ?? autoWidth;
   // Subtract the padding from the box to get the content box.
   const contentBox = subtractEdges(
-    { x: 0, y: 0, width: block.width ?? box.width, height: block.height ?? box.height },
+    { x: 0, y: 0, width: width ?? box.width, height: block.height ?? box.height },
     padding,
   );
+  // Rounding errors must not wrap a text that was measured to fit.
+  if (autoWidth != null) contentBox.width += epsilon;
   // Layout the *content* of the block, i.e. what's inside the padding.
   const result = await layoutBlockContent(block, contentBox, ctx, opts);
   // Finally, add the padding back to the frame size.
@@ -204,14 +211,29 @@ export async function layoutBlock(
     ...result.frame,
     x: box.x,
     y: box.y,
-    width: block.width ?? result.frame.width + padding.left + padding.right,
+    width: width ?? result.frame.width + padding.left + padding.right,
     height: block.height ?? result.frame.height + padding.top + padding.bottom,
   };
   addAnchor(frame, block);
   addGraphics(frame, block);
   if (ctx.guides) addGuides(frame, block, !!result.remainder, opts);
-  const remainder = result.remainder && { ...result.remainder, splitBefore: true };
+  const remainder = result.remainder && {
+    ...result.remainder,
+    splitBefore: true,
+    // Like in CSS, all parts of a split block have the same width.
+    ...(autoWidth != null ? { width: autoWidth, autoWidth: false } : undefined),
+  };
   return { frame, remainder, forcedBreak: result.forcedBreak };
+}
+
+/**
+ * Returns the width of a block with `auto` width, which is the width of its content, but not
+ * more than the available width. Images are left out, they take the size of the scaled image.
+ */
+async function getAutoWidth(block: Block, box: Box, ctx: MakerCtx): Promise<number | undefined> {
+  if (!block.autoWidth || block.width != null || block.type === 'image') return undefined;
+  const range = await measureBlockWidth(block, ctx);
+  return Math.min(range.max, box.width);
 }
 
 async function layoutBlockContent(
@@ -233,7 +255,7 @@ async function layoutBlockContent(
       return {
         frame: {
           height: block.height ?? 0,
-          width: block.width ?? (block.autoWidth ? 0 : box.width),
+          width: box.width,
         },
       };
   }

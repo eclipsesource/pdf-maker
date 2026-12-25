@@ -555,7 +555,7 @@ The following properties can be set for all types of blocks:
   block.
 - `margin`: Space to surround the block.
 - `width`: The width of the block. If this property is set to `auto`,
-  the block will use the width of the widest element in the block.
+  the block will use the width of its content.
 - `height`: The height of the block. If this property is not set, the
   height of the block is defined by its content.
 - `verticalAlign`: Aligns the block vertically within a columns block.

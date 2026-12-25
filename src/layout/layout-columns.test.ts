@@ -57,20 +57,7 @@ describe('layout-columns', () => {
       expect(frame.height).toEqual(50);
     });
 
-    it('returns frame with fixed width for block with auto width', async () => {
-      const block: ColumnsBlock = {
-        type: 'columns',
-        columns: [{ type: 'empty', width: 100, height: 50 }],
-        autoWidth: true,
-      };
-
-      const { frame, remainder } = await layoutColumnsContent(block, box, ctx);
-
-      expect(frame).toEqual(expect.objectContaining({ width: 100, height: 50 }));
-      expect(remainder).toBeUndefined();
-    });
-
-    it("passes auto width down to children that don't have a fixed width", async () => {
+    it('keeps the fixed width of columns in auto width block', async () => {
       const block: ColumnsBlock = {
         type: 'columns',
         columns: [
@@ -86,7 +73,6 @@ describe('layout-columns', () => {
         expect.objectContaining({ width: 50 }), // keeps fixed width
         expect.objectContaining({ width: 30 }), // intrinsic width
       ]);
-      expect(frame.width).toEqual(30 + 50);
       expect(remainder).toBeUndefined();
     });
 
@@ -125,8 +111,8 @@ describe('layout-columns', () => {
 
       // each column may use 200, which fits 3 words in a line
       expect(frame.children).toEqual([
-        expect.objectContaining({ x: 20, width: 170, height: 70 }),
-        expect.objectContaining({ x: 20 + 170, width: 170, height: 70 }),
+        expect.objectContaining({ x: 20, width: 200, height: 70 }),
+        expect.objectContaining({ x: 20 + 200, width: 200, height: 70 }),
       ]);
     });
 
@@ -147,7 +133,7 @@ describe('layout-columns', () => {
       // the second column may use 370, which fits 6 words in a line
       expect(frame.children).toEqual([
         expect.objectContaining({ x: 20, width: 30, height: 10 }),
-        expect.objectContaining({ x: 20 + 30, width: 350, height: 40 }),
+        expect.objectContaining({ x: 20 + 30, width: 370, height: 40 }),
       ]);
     });
 
@@ -167,8 +153,12 @@ describe('layout-columns', () => {
       const { frame } = await layoutColumnsContent(block, box, ctx);
 
       expect(frame.children).toEqual([
-        expect.objectContaining({ x: 20, width: 350 }),
-        expect.objectContaining({ x: 20 + 350, width: expect.closeTo(60, 3), height: 20 }),
+        expect.objectContaining({ x: 20, width: expect.closeTo(350, 3) }),
+        expect.objectContaining({
+          x: expect.closeTo(20 + 350, 3),
+          width: expect.closeTo(60, 3),
+          height: 20,
+        }),
       ]);
     });
 
@@ -190,9 +180,15 @@ describe('layout-columns', () => {
       const { frame } = await layoutColumnsContent(block, box, ctx);
 
       expect(frame.children).toEqual([
-        expect.objectContaining({ x: 20 + 10, width: 170 }),
-        expect.objectContaining({ x: 20 + 10 + 170 + 20, width: 170 }),
-        expect.objectContaining({ x: 20 + 10 + 170 + 20 + 170 + 20, width: 60 }),
+        expect.objectContaining({ x: 20 + 10, width: expect.closeTo(200, 3) }),
+        expect.objectContaining({
+          x: expect.closeTo(20 + 10 + 200 + 20, 3),
+          width: expect.closeTo(200, 3),
+        }),
+        expect.objectContaining({
+          x: expect.closeTo(20 + 10 + 200 + 20 + 200 + 20, 3),
+          width: expect.closeTo(0, 3),
+        }),
       ]);
     });
 
@@ -231,11 +227,15 @@ describe('layout-columns', () => {
       const { frame } = await layoutColumnsContent(block, box, ctx);
 
       expect(frame.children).toEqual([
-        expect.objectContaining({ x: 20, width: 50 }),
-        expect.objectContaining({ x: 20 + 50, width: expect.closeTo(200, 3), height: 10 }),
+        expect.objectContaining({ x: 20, width: expect.closeTo(90, 3) }),
         expect.objectContaining({
-          x: expect.closeTo(20 + 50 + 200, 3),
-          width: expect.closeTo(50, 3),
+          x: expect.closeTo(20 + 90, 3),
+          width: expect.closeTo(200, 3),
+          height: 10,
+        }),
+        expect.objectContaining({
+          x: expect.closeTo(20 + 90 + 200, 3),
+          width: expect.closeTo(10, 3),
         }),
       ]);
     });
@@ -259,8 +259,8 @@ describe('layout-columns', () => {
 
       // each column may use 250, which fits 5 words in a line
       expect(frame.children).toEqual([
-        expect.objectContaining({ x: 20, width: 240, height: 20 }),
-        expect.objectContaining({ x: 20 + 240, width: expect.closeTo(250, 3) }),
+        expect.objectContaining({ x: 20, width: 250, height: 20 }),
+        expect.objectContaining({ x: 20 + 250, width: expect.closeTo(250, 3) }),
       ]);
     });
 
@@ -281,7 +281,7 @@ describe('layout-columns', () => {
 
       expect(frame.children).toEqual([
         expect.objectContaining({ x: 20, width: 100, height: 50 }),
-        expect.objectContaining({ x: 20 + 100, width: 290 }),
+        expect.objectContaining({ x: 20 + 100, width: 300 }),
       ]);
     });
 
@@ -385,9 +385,8 @@ describe('layout-columns', () => {
 
       expect(frame.children).toEqual([
         expect.objectContaining({ x: 20, width: 30, height: 10 }),
-        expect.objectContaining({ x: 20 + 30, width: 350, height: 40 }),
+        expect.objectContaining({ x: 20 + 30, width: 370, height: 40 }),
       ]);
-      expect(frame.width).toEqual(380);
     });
 
     it('respects column margin', async () => {

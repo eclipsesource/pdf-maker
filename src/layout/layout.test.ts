@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { paperSizes } from '../api/sizes.ts';
 import type { Box } from '../box.ts';
 import { FontStore } from '../font-store.ts';
-import type { Frame, LineObject } from '../frame.ts';
+import type { Frame, LineObject, TextObject } from '../frame.ts';
 import type { MakerCtx } from '../maker-ctx.ts';
 import type {
   Block,
@@ -383,6 +383,122 @@ describe('layout', () => {
       const { frame } = await layoutBlock(block, box, ctx);
 
       expect(frame).toEqual({ x: box.x, y: box.y, width: 5 + 6, height: 7 + 8 });
+    });
+
+    const attrs = { fontSize: 10 };
+
+    it('sizes block with auto width by its content', async () => {
+      const padding = { left: 5, right: 6, top: 7, bottom: 8 };
+      const block: TextBlock = {
+        type: 'text',
+        text: [span('foo', attrs)],
+        padding,
+        autoWidth: true,
+      };
+
+      const { frame } = await layoutBlock(block, box, ctx);
+
+      expect(frame).toEqual(expect.objectContaining({ width: 5 + 30 + 6, height: 7 + 10 + 8 }));
+    });
+
+    it('does not make block with auto width wider than the available width', async () => {
+      const longText = range(100)
+        .map(() => 'foo')
+        .join(' ');
+      const block: TextBlock = { type: 'text', text: [span(longText, attrs)], autoWidth: true };
+
+      const { frame } = await layoutBlock(block, box, ctx);
+
+      expect(frame.width).toEqual(box.width);
+    });
+
+    it('creates empty frame for block with auto width and no content', async () => {
+      const block: RowsBlock = { type: 'rows', rows: [], autoWidth: true };
+
+      const { frame } = await layoutBlock(block, box, ctx);
+
+      expect(frame).toEqual({ x: box.x, y: box.y, width: 0, height: 0, children: [] });
+    });
+
+    it('lets children fill a block with auto width', async () => {
+      const block: RowsBlock = {
+        type: 'rows',
+        rows: [
+          { type: 'text', text: [span('foo', attrs)], textAlign: 'right' },
+          { type: 'text', text: [span('lorem ipsum', attrs)] },
+          { type: 'empty', width: 50, height: 10 },
+        ],
+        autoWidth: true,
+      };
+
+      const { frame } = await layoutBlock(block, box, ctx);
+
+      expect(frame.width).toEqual(110);
+      expect(frame.children).toEqual([
+        expect.objectContaining({ width: expect.closeTo(110, 3) }),
+        expect.objectContaining({ width: expect.closeTo(110, 3) }),
+        expect.objectContaining({ width: 50 }), // keeps fixed width
+      ]);
+      const textRow = (frame.children![0].objects![0] as TextObject).rows[0];
+      expect(textRow).toEqual(expect.objectContaining({ x: expect.closeTo(80, 3), width: 30 }));
+    });
+
+    it('passes measured width to graphics of children in block with auto width', async () => {
+      const widths: number[] = [];
+      const graphics = (info: { width: number }) => {
+        widths.push(info.width);
+        return [];
+      };
+      const block: RowsBlock = {
+        type: 'rows',
+        rows: [
+          { type: 'text', text: [span('foo', attrs)], graphics },
+          { type: 'text', text: [span('lorem ipsum', attrs)] },
+        ],
+        autoWidth: true,
+      };
+
+      await layoutBlock(block, box, ctx);
+
+      expect(widths).toEqual([expect.closeTo(110, 3)]);
+    });
+
+    it('sizes columns in block with auto width by their content', async () => {
+      const block: ColumnsBlock = {
+        type: 'columns',
+        columns: [
+          { type: 'text', text: [span('foo', attrs)], width: 50 },
+          { type: 'text', text: [span('lorem ipsum', attrs)] },
+          { type: 'text', text: [span('bar', attrs)] },
+        ],
+        autoWidth: true,
+      };
+
+      const { frame } = await layoutBlock(block, box, ctx);
+
+      expect(frame.width).toEqual(50 + 110 + 30);
+      expect(frame.children).toEqual([
+        expect.objectContaining({ x: 0, width: 50 }),
+        expect.objectContaining({ x: 50, width: 110, height: 10 }),
+        expect.objectContaining({ x: 50 + 110, width: 30, height: 10 }),
+      ]);
+    });
+
+    it('keeps the width of a block with auto width in the remainder', async () => {
+      const block: RowsBlock = {
+        type: 'rows',
+        rows: [
+          { type: 'text', text: [span('lorem ipsum', attrs)] },
+          { type: 'text', text: [span('foo', attrs)] },
+        ],
+        autoWidth: true,
+      };
+
+      const { frame, remainder } = await layoutBlock(block, { ...box, height: 15 }, ctx);
+
+      expect(frame.width).toEqual(110);
+      expect(remainder).toEqual(expect.objectContaining({ width: 110, autoWidth: false }));
+      expect((remainder as RowsBlock).rows).toHaveLength(1);
     });
 
     it('creates frame for empty block with fixed width and height', async () => {

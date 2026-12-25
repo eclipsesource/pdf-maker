@@ -51,7 +51,6 @@ export async function layoutRowsContent(
       height: remainingHeight - topMargin - keptMargin,
     };
 
-    const autoWidth = row.width == null && (row.autoWidth || block.autoWidth);
     const rowOpts = {
       // Margins of the first and last child of a nested rows block are collapsed into its own.
       skipTopMargin: collapsesTop(row),
@@ -60,12 +59,7 @@ export async function layoutRowsContent(
       // The inserted block is never split, its remainder would get another copy in front.
       keepTogether: avoidBreak || isInsertedBlock,
     };
-    const result = await layoutBlock(
-      { ...row, autoWidth },
-      { ...nextPos, ...maxSize },
-      ctx,
-      rowOpts,
-    );
+    const result = await layoutBlock(row, { ...nextPos, ...maxSize }, ctx, rowOpts);
     const { frame, remainder } = result;
 
     const performBreakAt = (breakIdx: number, remainder?: Block, forced = false) => {
@@ -127,24 +121,12 @@ export async function layoutRowsContent(
       })
     : undefined;
 
-  // compute max row width only if needed
-  const width = block.autoWidth
-    ? Math.max(
-        0, // for a block without rows
-        ...frames.map((frame, idx) => {
-          const row = block.rows[idx];
-          const marginX = row.margin ? row.margin.left + row.margin.right : 0;
-          return frame.width + marginX;
-        }),
-      )
-    : box.width;
-
   // The bottom margin of the last row is truncated before a break or collapsed by the caller.
   const bottomMargin = remainder || opts?.skipBottomMargin ? 0 : lastMargin;
 
   return {
     frame: {
-      width,
+      width: box.width,
       height: frames.length ? aggregatedHeights[frames.length - 1] + bottomMargin : 0,
       children: frames,
     },

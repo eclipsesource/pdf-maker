@@ -38,15 +38,6 @@ describe('layout-text', () => {
       expect(frame).toEqual(expect.objectContaining({ width: box.width, height: 10 }));
     });
 
-    it('creates frame with intrinsic width for block with autoWidth', async () => {
-      const text = [{ text: 'foo', attrs: { fontSize: 10 } }];
-      const block: TextBlock = { type: 'text', text, autoWidth: true };
-
-      const { frame } = await layoutTextContent(block, box, ctx);
-
-      expect(frame).toEqual(expect.objectContaining({ width: 30, height: 10 }));
-    });
-
     it('does not include padding in frame height', async () => {
       const text = [span('foo', { fontSize: 10 })];
       const padding = { left: 1, right: 2, top: 3, bottom: 4 };
@@ -249,32 +240,6 @@ describe('layout-text', () => {
           x: margin.right + (box.width - 30) / 2,
           width: 30,
         }),
-      ]);
-    });
-
-    it('aligns rows and link objects when width is auto', async () => {
-      const text = [span('foo\nline 2', { fontSize: 10, link: 'test-link' })];
-      const margin = { left: 10, right: 20, top: 0, bottom: 0 };
-      const block: TextBlock = {
-        type: 'text',
-        text,
-        textAlign: 'right' as const,
-        margin,
-        autoWidth: true,
-      };
-
-      const { frame } = await layoutTextContent(block, box, ctx);
-
-      expect(frame.objects).toEqual([
-        {
-          type: 'text',
-          rows: [
-            expect.objectContaining({ x: margin.right + 30, width: 30 }),
-            expect.objectContaining({ x: margin.right, width: 60 }),
-          ],
-        },
-        expect.objectContaining({ type: 'link', x: margin.right + 30, width: 30 }),
-        expect.objectContaining({ type: 'link', x: margin.right, width: 60 }),
       ]);
     });
 

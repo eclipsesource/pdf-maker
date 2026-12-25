@@ -129,7 +129,7 @@ validated blocks into a tree of positioned **Frames**.
 **Width resolution:** When a block has a fixed `width`, the frame takes
 exactly that width and padding is included in it. When `width` is `'auto'`,
 the frame takes the width needed by its content. Otherwise the frame fills
-the available width. The `autoWidth` flag propagates to children.
+the available width.
 
 **Text layout** (`src/layout/layout-text.ts`):
 Text goes through several processing steps before layout:

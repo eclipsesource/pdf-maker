@@ -30,7 +30,7 @@ export async function layoutTextContent(
   return {
     frame: {
       ...(objects?.length ? { objects } : undefined),
-      width: block.autoWidth ? text.size.width : box.width,
+      width: box.width,
       height: text.size.height,
     },
     remainder,
@@ -121,10 +121,9 @@ async function layoutText(block: TextBlock, box: Box, ctx: MakerCtx, opts?: Layo
   }
 
   // align rows and move their links along
-  const width = block.autoWidth ? size.width : box.width;
   if (block.textAlign === 'right' || block.textAlign === 'center') {
     rows.forEach((row, idx) => {
-      const free = width - row.width;
+      const free = box.width - row.width;
       const shift = block.textAlign === 'right' ? free : free / 2;
       row.x += shift;
       rowLinks[idx].forEach((link) => (link.x += shift));

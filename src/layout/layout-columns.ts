@@ -5,8 +5,8 @@ import type { Block, ColumnsBlock } from '../read/read-block.ts';
 import type { LayoutContent, WidthRange } from './layout.ts';
 import { layoutBlock, measureBlockWidth } from './layout.ts';
 
-// Columns that are sized by a measured width get a bit more than that, so that rounding
-// errors, e.g. from subtracting the padding, don't wrap a text that was measured to fit.
+// Columns that get their smallest width get a bit more than that, so that rounding errors,
+// e.g. from subtracting the padding, don't wrap a text that was measured to fit.
 const epsilon = 1e-6;
 
 export async function layoutColumnsContent(
@@ -20,7 +20,8 @@ export async function layoutColumnsContent(
   let maxColHeight = 0;
 
   const isFixed = (column: Block) => column.width != null;
-  // Columns of an auto width block are sized by their content, too.
+  // Columns of an auto width block are sized by their content, too. This matches the way the
+  // block is measured, so the columns get the width they need.
   const isAuto = (column: Block) => !isFixed(column) && !!(column.autoWidth || block.autoWidth);
 
   /** Lays out a column in the given width, which does not include the margin. */
@@ -64,7 +65,7 @@ export async function layoutColumnsContent(
     const ranges = await Promise.all(autoColumns.map(([, col]) => measureBlockWidth(col, ctx)));
     const widths = shareWidth(ranges, remainingWidth - reserved);
     for (const [i, [idx, column]] of autoColumns.entries()) {
-      await layoutColumn(column, idx, widths[i] + epsilon);
+      await layoutColumn(column, idx, widths[i]);
     }
   }
 
@@ -82,7 +83,6 @@ export async function layoutColumnsContent(
     child.x = colX;
     colX += child.width + (column.margin?.right ?? 0);
   });
-  const intrinsicWidth = colX - box.x;
 
   // set the y offset of each column and vertically align columns
   block.columns.forEach((column, idx) => {
@@ -99,7 +99,7 @@ export async function layoutColumnsContent(
   return {
     frame: {
       children,
-      width: block.autoWidth ? intrinsicWidth : box.width,
+      width: box.width,
       height: maxColHeight,
     },
   };

@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Blocks inside a block with `width: 'auto'` now fill the width of that
+  block instead of shrinking to their own content, so `textAlign` and
+  `graphics` work there. An `auto` block with text that wraps now takes
+  the full available width.
+
 ### Fixed
 
 - Columns with `width: 'auto'` no longer squeeze the columns after them.
