@@ -16,7 +16,8 @@ export async function layoutColumnsContent(
 ): Promise<LayoutContent> {
   const children: Frame[] = [];
 
-  let remainingWidth = box.width;
+  const gap = block.gap ?? 0;
+  let remainingWidth = box.width - getTotalGap(block);
   let maxColHeight = 0;
 
   const isFixed = (column: Block) => column.width != null;
@@ -81,7 +82,7 @@ export async function layoutColumnsContent(
     const child = children[idx];
     colX += column.margin?.left ?? 0;
     child.x = colX;
-    colX += child.width + (column.margin?.right ?? 0);
+    colX += child.width + (column.margin?.right ?? 0) + gap;
   });
 
   // set the y offset of each column and vertically align columns
@@ -126,16 +127,16 @@ async function measureFlexColumns(
 }
 
 /**
- * Measures the total width of all columns, including their margins. All columns are measured
- * by their content, although columns without a fixed or auto width share the width by their
- * fractions in the layout.
+ * Measures the total width of all columns, including their margins and the gaps. All columns
+ * are measured by their content, although columns without a fixed or auto width share the
+ * width by their fractions in the layout.
  */
 export async function measureColumnsContent(
   block: ColumnsBlock,
   ctx: MakerCtx,
 ): Promise<WidthRange> {
-  let min = 0;
-  let max = 0;
+  let min = getTotalGap(block);
+  let max = min;
   for (const column of block.columns) {
     const range = await measureBlockWidth(column, ctx);
     min += range.min + getMarginX(column);
@@ -175,6 +176,10 @@ function shareWidth(ranges: WidthRange[], width: number, weights = ranges.map(()
     open = open.filter((idx) => !settled.includes(idx));
   }
   return widths;
+}
+
+function getTotalGap(block: ColumnsBlock): number {
+  return (block.gap ?? 0) * Math.max(0, block.columns.length - 1);
 }
 
 function getMarginX(block: Block): number {

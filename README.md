@@ -483,6 +483,16 @@ const block = columns([
 ]);
 ```
 
+The `gap` property sets the space between the columns. It adds to the
+margins of the columns.
+
+```ts
+const block = columns(
+  [text('Column 1'), text('Column 2'), text('Column 3')],
+  { gap: 10 }, // 10 pt between the columns
+);
+```
+
 ### Rows
 
 To arrange blocks vertically, they can be included in a _rows_ block.

@@ -18,16 +18,13 @@ import {
 
 // A labeled box with a thin border that makes the available line width visible
 const sampleBox = (title: string, content: Block[]) =>
-  rows(
-    [
-      caption(title, { margin: { bottom: 3 } }),
-      rows(content, {
-        padding: 5,
-        graphics: ({ width, height }) => [rect(0, 0, width, height, { lineColor: colors.rule })],
-      }),
-    ],
-    { margin: { x: 4 } },
-  );
+  rows([
+    caption(title, { margin: { bottom: 3 } }),
+    rows(content, {
+      padding: 5,
+      graphics: ({ width, height }) => [rect(0, 0, width, height, { lineColor: colors.rule })],
+    }),
+  ]);
 
 // A row that explains a line break rule next to a narrow box that demonstrates it
 const breakRow = (title: string, explanation: string, sample: string) =>
@@ -118,7 +115,7 @@ const document: DocumentDefinition = {
               ),
             ]),
           ),
-          { fontSize: 11, margin: { x: -4, y: 6 } },
+          { fontSize: 11, gap: 8, margin: { y: 6 } },
         ),
       ],
       { breakInside: 'avoid' },
@@ -171,7 +168,7 @@ const document: DocumentDefinition = {
       ).map(([title, textAlign]) =>
         sampleBox(title, [text('The quick brown fox jumps over the lazy dog.', { textAlign })]),
       ),
-      { fontSize: 11, margin: { x: -4, y: 6 } },
+      { fontSize: 11, gap: 8, margin: { y: 6 } },
     ),
 
     // Keep the section together so that the table is not separated from its heading

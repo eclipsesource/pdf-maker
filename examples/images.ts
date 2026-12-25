@@ -21,11 +21,9 @@ const dashedFrame = ({ width, height }: BlockInfo) => [
 
 // A panel with a caption and a short description above the image
 const panel = (img: ImageBlock, name: string, description: string | TextSpan) =>
-  rows([caption(name), text(description, { fontSize: 10, margin: { top: 1, bottom: 6 } }), img], {
-    margin: { x: 12 },
-  });
+  rows([caption(name), text(description, { fontSize: 10, margin: { top: 1, bottom: 6 } }), img]);
 
-const panelRow = (...items: Block[]) => columns(items, { margin: { x: -12, y: 8 } });
+const panelRow = (...items: Block[]) => columns(items, { gap: 24, margin: { y: 8 } });
 
 const document: DocumentDefinition = {
   margin: pageMargin,

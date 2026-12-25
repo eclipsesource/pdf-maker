@@ -755,6 +755,129 @@ describe('layout-columns', () => {
       ]);
     });
 
+    it('puts the gap between columns', async () => {
+      const columns: Block[] = [
+        { type: 'empty', width: 100 },
+        { type: 'empty', width: 50 },
+        { type: 'empty', width: 30 },
+      ];
+      const block: ColumnsBlock = { type: 'columns', columns, gap: 10 };
+
+      const { frame } = await layoutColumnsContent(block, box, ctx);
+
+      expect(frame.children).toEqual([
+        expect.objectContaining({ x: 20, width: 100 }),
+        expect.objectContaining({ x: 20 + 100 + 10, width: 50 }),
+        expect.objectContaining({ x: 20 + 100 + 10 + 50 + 10, width: 30 }),
+      ]);
+      expect(frame.width).toEqual(box.width);
+    });
+
+    it('takes the gaps off the width before dividing it by the fractions', async () => {
+      const columns: Block[] = [
+        { type: 'text', text: [span('Column One')], fraction: 1 },
+        { type: 'text', text: [span('Column Two')], fraction: 2 },
+        { type: 'text', text: [span('Column Three')] },
+      ];
+      const block: ColumnsBlock = { type: 'columns', columns, gap: 20 };
+
+      const { frame } = await layoutColumnsContent(block, box, ctx);
+
+      expect(frame.children).toEqual([
+        expect.objectContaining({ x: 20, width: 90 }),
+        expect.objectContaining({ x: 20 + 90 + 20, width: 180 }),
+        expect.objectContaining({ x: 20 + 90 + 20 + 180 + 20, width: 90 }),
+      ]);
+    });
+
+    it('adds the gap to the margins of columns', async () => {
+      const margin = { left: 5, right: 6, top: 0, bottom: 0 };
+      const columns: Block[] = [
+        { type: 'text', text: [span('Column One')], margin },
+        { type: 'text', text: [span('Column Two')], margin },
+      ];
+      const block: ColumnsBlock = { type: 'columns', columns, gap: 20 };
+
+      const { frame } = await layoutColumnsContent(block, box, ctx);
+
+      expect(frame.children).toEqual([
+        expect.objectContaining({ x: 20 + 5, width: 190 - 5 - 6 }),
+        expect.objectContaining({ x: 20 + 190 + 20 + 5, width: 190 - 5 - 6 }),
+      ]);
+    });
+
+    it('leaves room for the gaps next to auto width columns', async () => {
+      const longText = range(20)
+        .map(() => 'lorem')
+        .join(' ');
+      const columns: Block[] = [
+        { type: 'text', text: [span(longText)], autoWidth: true },
+        { type: 'text', text: [span('w'.repeat(10))] },
+        { type: 'text', text: [span('a')] },
+      ];
+      const block: ColumnsBlock = { type: 'columns', columns, gap: 20 };
+
+      const { frame } = await layoutColumnsContent(block, box, ctx);
+
+      expect(frame.children).toEqual([
+        expect.objectContaining({ x: 20, width: expect.closeTo(160, 3) }),
+        expect.objectContaining({ x: expect.closeTo(20 + 180, 3), width: expect.closeTo(100, 3) }),
+        expect.objectContaining({ x: expect.closeTo(20 + 300, 3), width: expect.closeTo(100, 3) }),
+      ]);
+    });
+
+    it('puts the gap between the columns of an auto width block', async () => {
+      const columns: Block[] = [
+        { type: 'text', text: [span('foo')] },
+        { type: 'text', text: [span('foobar')] },
+      ];
+      const block: ColumnsBlock = { type: 'columns', columns, gap: 10, autoWidth: true };
+
+      const { frame } = await layoutColumnsContent(block, box, ctx);
+
+      expect(frame.children).toEqual([
+        expect.objectContaining({ x: 20, width: expect.closeTo(30, 3) }),
+        expect.objectContaining({
+          x: expect.closeTo(20 + 30 + 10, 3),
+          width: expect.closeTo(60, 3),
+        }),
+      ]);
+    });
+
+    it('gives columns no width if the gaps take it all', async () => {
+      const columns: Block[] = [
+        { type: 'text', text: [span('Column One')] },
+        { type: 'text', text: [span('Column Two')] },
+        { type: 'text', text: [span('Column Three')] },
+      ];
+      const block: ColumnsBlock = { type: 'columns', columns, gap: 250 };
+
+      const { frame } = await layoutColumnsContent(block, box, ctx);
+
+      expect(frame.children).toEqual([
+        expect.objectContaining({ x: 20, width: 0 }),
+        expect.objectContaining({ x: 20 + 250, width: 0 }),
+        expect.objectContaining({ x: 20 + 250 + 250, width: 0 }),
+      ]);
+    });
+
+    it('ignores the gap for an empty columns array', async () => {
+      const block: ColumnsBlock = { type: 'columns', columns: [], gap: 20 };
+
+      const { frame } = await layoutColumnsContent(block, box, ctx);
+
+      expect(frame).toEqual({ children: [], width: box.width, height: 0 });
+    });
+
+    it('ignores the gap for a single column', async () => {
+      const columns: Block[] = [{ type: 'text', text: [span('Column One')] }];
+      const block: ColumnsBlock = { type: 'columns', columns, gap: 20 };
+
+      const { frame } = await layoutColumnsContent(block, box, ctx);
+
+      expect(frame.children).toEqual([expect.objectContaining({ x: 20, width: 400 })]);
+    });
+
     it('fits columns into given width', async () => {
       const margin = { left: 5, right: 6, top: 7, bottom: 8 };
       const columns: Block[] = [
@@ -817,6 +940,23 @@ describe('layout-columns', () => {
       expect(await measureColumnsContent(block, ctx)).toEqual({
         min: 30 + 11 + 100,
         max: 70 + 11 + 100,
+      });
+    });
+
+    it('includes the gaps between columns', async () => {
+      const block: ColumnsBlock = {
+        type: 'columns',
+        columns: [
+          { type: 'text', text: [span('foo bar')] },
+          { type: 'text', text: [span('baz')] },
+          { type: 'empty', width: 100 },
+        ],
+        gap: 10,
+      };
+
+      expect(await measureColumnsContent(block, ctx)).toEqual({
+        min: 30 + 10 + 30 + 10 + 100,
+        max: 70 + 10 + 30 + 10 + 100,
       });
     });
   });

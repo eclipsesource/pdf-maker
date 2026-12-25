@@ -120,6 +120,31 @@ describe('readColumnsBlock', () => {
       ],
     });
   });
+
+  it('reads gap as length', () => {
+    expect(readColumnsBlock({ columns: [], gap: 5 })).toEqual({
+      type: 'columns',
+      columns: [],
+      gap: 5,
+    });
+    expect(readColumnsBlock({ columns: [], gap: '1in' }).gap).toEqual(72);
+    expect(readColumnsBlock({ columns: [], gap: 0 }).gap).toEqual(0);
+  });
+
+  it('throws for invalid gap', () => {
+    expect(() => readColumnsBlock({ columns: [], gap: -1 })).toThrow(
+      new TypeError('Invalid value for "gap": Expected length that is not negative, got: -1'),
+    );
+    expect(() => readColumnsBlock({ columns: [], gap: '-5mm' })).toThrow(
+      new TypeError(`Invalid value for "gap": Expected length that is not negative, got: '-5mm'`),
+    );
+    expect(() => readColumnsBlock({ columns: [], gap: NaN })).toThrow(
+      new TypeError('Invalid value for "gap": Expected length that is not negative, got: NaN'),
+    );
+    expect(() => readColumnsBlock({ columns: [], gap: 'foo' })).toThrow(
+      new TypeError(`Invalid value for "gap": Expected length that is not negative, got: 'foo'`),
+    );
+  });
 });
 
 describe('readRowsBlock', () => {

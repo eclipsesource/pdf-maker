@@ -24,10 +24,10 @@ const palette = {
 const panel = (name: string, description: string, ...content: Block[]) =>
   rows(
     [caption(name), text(description, { fontSize: 10, margin: { top: 1, bottom: 8 } }), ...content],
-    { margin: { x: 15, top: 18, bottom: 6 } },
+    { margin: { top: 18, bottom: 6 } },
   );
 
-const panelRow = (...panels: Block[]) => columns(panels, { margin: { x: -15 } });
+const panelRow = (...panels: Block[]) => columns(panels, { gap: 30 });
 
 // Creates the SVG path data for a star with the given center and radii
 function starPath(cx: number, cy: number, outer: number, inner: number, points = 5) {

@@ -8,6 +8,8 @@
   a fraction takes a share of the width that is left in its parent.
   Columns divide this width in proportion to their fractions, other
   blocks take all of it. A block without a width is the same as `1fr`.
+- The `gap` property of a `columns` block sets the space between its
+  columns.
 
 ### Changed
 

@@ -123,6 +123,12 @@ export type ColumnsBlock = {
    * Content blocks to arrange horizontally.
    */
   columns: Block[];
+
+  /**
+   * The space between two adjacent columns. It adds to the margins of
+   * the columns. Must not be negative.
+   */
+  gap?: Length;
 } & Only<'columns'> &
   TextProps &
   BlockProps;

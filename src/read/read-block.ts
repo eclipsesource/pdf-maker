@@ -41,6 +41,7 @@ export type ImageBlock = {
 export type ColumnsBlock = {
   type: 'columns';
   columns: Block[];
+  gap?: number;
 } & BlockAttrs;
 
 export type RowsBlock = {
@@ -170,6 +171,7 @@ export function readColumnsBlock(input: Obj, defaultAttrs?: InheritableAttrs): C
     type: 'columns' as const,
     ...readObject(input, {
       columns: required(types.array(readColumn)),
+      gap: optional(parseGap),
     }),
     ...readBlockAttrs(input),
   }) as ColumnsBlock;
@@ -213,6 +215,17 @@ function readBlockAttrs(input: Obj): BlockAttrs {
     return { ...attrs, fraction: width.fraction } as BlockAttrs;
   }
   return result as BlockAttrs;
+}
+
+function parseGap(input: unknown): number {
+  let gap;
+  try {
+    gap = parseLength(input);
+  } catch {
+    // handled below
+  }
+  if (gap == null || gap < 0) throw typeError('length that is not negative', input);
+  return gap;
 }
 
 function parseWidth(input: unknown): number | 'auto' | { fraction: number } {

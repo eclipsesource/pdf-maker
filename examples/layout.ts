@@ -109,19 +109,16 @@ const document: DocumentDefinition = {
     ),
     columns(
       [
-        rows(
-          [
-            caption('columns', { margin: { bottom: 3 } }),
-            columns([box('first'), box('second'), box('third')]),
-          ],
-          { margin: { right: 12 } },
-        ),
+        rows([
+          caption('columns', { margin: { bottom: 3 } }),
+          columns([box('first'), box('second'), box('third')]),
+        ]),
         rows([
           caption('rows', { margin: { bottom: 3 } }),
           rows([box('first'), box('second'), box('third')]),
         ]),
       ],
-      { margin: { y: 6 } },
+      { gap: 12, margin: { y: 6 } },
     ),
 
     heading('Column widths'),
@@ -152,6 +149,19 @@ const document: DocumentDefinition = {
         box("width: '3fr'", { width: '3fr' }),
       ],
       { margin: { y: 6 } },
+    ),
+    paragraph([
+      'The property ',
+      code('gap'),
+      ' of a columns block sets the space between its columns.',
+    ]),
+    columns(
+      [
+        box("width: '1fr'", { width: '1fr' }),
+        box("width: '2fr'", { width: '2fr' }),
+        box("width: '3fr'", { width: '3fr' }),
+      ],
+      { gap: 12, margin: { y: 6 } },
     ),
 
     heading('Auto width'),
@@ -189,7 +199,7 @@ const document: DocumentDefinition = {
       'A column can hold a rows block, and a row can hold a columns block. A block is as high ' +
         'as its content unless it has a fixed height.',
       // Keep the sample on the same page as its introduction
-      { breakAfter: 'avoid' },
+      { breakAfter: 'avoid', breakInside: 'avoid' },
     ),
     columns(
       [
