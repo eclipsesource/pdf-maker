@@ -141,7 +141,6 @@ async function measureFlexColumns(columns: Block[], ctx: MakerCtx): Promise<Widt
   let max = 0;
   for (const [idx, column] of columns.entries()) {
     const range = await measureBlockWidth(column, ctx);
-    // Multiply first, so that very small fractions don't overflow.
     const scale = (width: number) =>
       ((width + getMarginX(column) + epsilon) * total) / fractions[idx];
     min = Math.max(min, scale(range.min));
@@ -169,7 +168,6 @@ function shareWidth(ranges: WidthRange[], width: number, weights = ranges.map(()
   let open = ranges.map((_, idx) => idx);
   while (open.length) {
     const total = sum(open.map((idx) => weights[idx]));
-    // Multiply first, so that very small weights don't overflow.
     const share = (idx: number) => (rest * weights[idx]) / total;
     const tooSmall = open.filter((idx) => ranges[idx].min > share(idx));
     const tooLarge = open.filter((idx) => ranges[idx].max < share(idx));

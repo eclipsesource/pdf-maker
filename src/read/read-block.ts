@@ -107,6 +107,10 @@ type InheritableAttrs = TextAttrs & {
 const contentKeys = ['text', 'image', 'columns', 'rows'];
 const blockTypes = [...contentKeys, 'empty'];
 
+// Extreme ratios between fractions would overflow when the shares are computed.
+const minFraction = 0.001;
+const maxFraction = 1_000_000;
+
 export function readBlock(input: unknown, defaultAttrs?: InheritableAttrs): Block {
   const obj = readObject(input);
   const type = readFrom(obj, 'type', optional(types.string({ enum: blockTypes })));
@@ -234,8 +238,8 @@ function parseWidth(input: unknown): number | 'auto' | { fraction: number } {
   }
   if (typeof input === 'string' && input.endsWith('fr')) {
     const fraction = /^\d*\.?\d+fr$/.test(input) ? parseFloat(input) : 0;
-    if (fraction > 0 && Number.isFinite(fraction)) return { fraction };
-    throw typeError('fraction greater than zero', input);
+    if (fraction >= minFraction && fraction <= maxFraction) return { fraction };
+    throw typeError(`fraction between ${minFraction} and ${maxFraction}`, input);
   }
   try {
     return parseLength(input);

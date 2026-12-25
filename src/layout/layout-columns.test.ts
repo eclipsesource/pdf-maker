@@ -688,21 +688,6 @@ describe('layout-columns', () => {
       ]);
     });
 
-    it('divides the width by very small fractions', async () => {
-      const columns: Block[] = [
-        { type: 'text', text: [span('Column One')], fraction: 1e-322 },
-        { type: 'text', text: [span('Column Two')], fraction: 1e-322 },
-      ];
-      const block: ColumnsBlock = { type: 'columns', columns };
-
-      const { frame } = await layoutColumnsContent(block, box, ctx);
-
-      expect(frame.children).toEqual([
-        expect.objectContaining({ x: 20, width: 200 }),
-        expect.objectContaining({ x: 20 + 200, width: 200 }),
-      ]);
-    });
-
     it('divides the width by the fractions next to an auto width column', async () => {
       const columns: Block[] = [
         { type: 'text', text: [span('foo')], autoWidth: true },

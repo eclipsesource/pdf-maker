@@ -306,18 +306,27 @@ describe('readTextBlock', () => {
     );
   });
 
-  it('rejects a fraction that is not a finite number', () => {
-    const input = { text: [], width: `1${'0'.repeat(400)}fr` };
-
-    expect(() => readTextBlock(input)).toThrow(/Expected fraction greater than zero/);
+  it('accepts the smallest and the largest fraction', () => {
+    expect(readTextBlock({ text: [], width: '0.001fr' }).fraction).toBe(0.001);
+    expect(readTextBlock({ text: [], width: '1000000fr' }).fraction).toBe(1_000_000);
   });
 
-  it.each(['0fr', '-1fr', 'fr', 'xfr', '1 fr', '1e2fr'])('rejects the fraction %s', (width) => {
+  it.each([
+    '0fr',
+    '0.0009fr',
+    '1000000.1fr',
+    `1${'0'.repeat(400)}fr`,
+    '-1fr',
+    'fr',
+    'xfr',
+    '1 fr',
+    '1e2fr',
+  ])('rejects the fraction %s', (width) => {
     const input = { text: [], width };
 
     expect(() => readTextBlock(input)).toThrow(
       new TypeError(
-        `Invalid value for "width": Expected fraction greater than zero, got: '${width}'`,
+        `Invalid value for "width": Expected fraction between 0.001 and 1000000, got: '${width}'`,
       ),
     );
   });
