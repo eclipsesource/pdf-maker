@@ -25,10 +25,10 @@ export type DocumentDefinition = {
   defaultStyle?: TextAttrs;
   dev?: { guides?: boolean };
   margin?: (info: PageInfo) => BoxEdges;
-  header?: (info: PageInfo) => Block;
-  footer?: (info: PageInfo) => Block;
-  background?: (info: PageInfo) => Block;
-  foreground?: (info: PageInfo) => Block;
+  header?: (info: PageInfo) => Block | undefined;
+  footer?: (info: PageInfo) => Block | undefined;
+  background?: (info: PageInfo) => Block | undefined;
+  foreground?: (info: PageInfo) => Block | undefined;
   content: Block[];
   customData?: Record<string, string | Uint8Array>;
   embeddedFiles?: {
@@ -93,10 +93,11 @@ export function readDocumentDefinition(input: unknown): DocumentDefinition {
   const tBlock = (block: unknown) => readBlock(block, def1.defaultStyle);
   const def2 = readObject(input, {
     margin: optional(dynamic(parseEdges)),
-    header: optional(dynamic(tBlock)),
-    footer: optional(dynamic(tBlock)),
-    background: optional(dynamic(tBlock)),
-    foreground: optional(dynamic(tBlock)),
+    // A function may return undefined to leave out the block on a page.
+    header: optional(dynamic(optional(tBlock))),
+    footer: optional(dynamic(optional(tBlock))),
+    background: optional(dynamic(optional(tBlock))),
+    foreground: optional(dynamic(optional(tBlock))),
     content: required(types.array(tBlock)),
   });
   return { ...def1, ...def2 } as DocumentDefinition;

@@ -644,7 +644,8 @@ Headers and footers that repeat on each page can be defined using the
 optional `header` and `footer` properties. Both accept either a single
 block or a function that returns a block. The function will be called
 with the page number and the total number of pages. The page number
-starts at 1.
+starts at 1. When the function returns `undefined`, the page has no
+header or footer and does not reserve space for it.
 
 ```ts
 const document = {
@@ -656,6 +657,19 @@ const document = {
   content: [text('Lorem ipsum'), text('dolor sit amet')],
 };
 ```
+
+The total number of pages is only known when all pages are laid out.
+Until then, `pageCount` is `undefined`. The header and footer of each
+page are first created without it, and their height defines the room
+that is left for the content. When the page count is known, they are
+created again, but the content is not laid out again, because a header
+or footer of a different height could change the page breaks, and with
+them the page count.
+
+A header or footer may depend on `pageCount`, but it should keep its
+height. If it gets higher or only appears when the page count is known,
+it overlaps the content. If it gets smaller or disappears, it leaves a
+gap.
 
 ### Backgrounds and foregrounds
 
@@ -682,6 +696,19 @@ const document = {
     textAlign: 'center',
     verticalAlign: 'middle',
   }),
+  content: [text('Lorem ipsum'), text('dolor sit amet')],
+};
+```
+
+A function that returns `undefined` leaves out the block on that page.
+This example puts a stamp on the first page only:
+
+```ts
+const document = {
+  foreground: ({ pageNumber }) =>
+    pageNumber === 1
+      ? text('APPROVED', { color: 'green', textAlign: 'right', margin: '20mm' })
+      : undefined,
   content: [text('Lorem ipsum'), text('dolor sit amet')],
 };
 ```

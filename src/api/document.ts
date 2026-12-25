@@ -18,31 +18,35 @@ export type DocumentDefinition = {
 
   /**
    * A content block that is printed at the top of each page.
-   * A function can be passed to create page-specific headers.
+   * A function can be passed to create page-specific headers. If the
+   * function returns `undefined`, the page has no header.
    */
-  header?: Block | ((info: PageInfo) => Block);
+  header?: Block | ((info: PageInfo) => Block | undefined);
 
   /**
    * A content block that is printed at the bottom of each page.
-   * A function can be passed to create page-specific footers.
+   * A function can be passed to create page-specific footers. If the
+   * function returns `undefined`, the page has no footer.
    */
-  footer?: Block | ((info: PageInfo) => Block);
+  footer?: Block | ((info: PageInfo) => Block | undefined);
 
   /**
    * A block that is drawn on each page behind all other content, e.g. a
    * letterhead or a watermark. The block is laid out on the full page,
    * regardless of the page margins, header, and footer. It can be
    * positioned using its `margin` and `verticalAlign` properties.
-   * A function can be passed to create page-specific backgrounds.
+   * A function can be passed to create page-specific backgrounds. If
+   * the function returns `undefined`, the page has no background.
    */
-  background?: Block | ((info: PageInfo) => Block);
+  background?: Block | ((info: PageInfo) => Block | undefined);
 
   /**
    * A block that is drawn on each page on top of all other content, e.g.
    * a stamp. The block is laid out like a `background`.
-   * A function can be passed to create page-specific foregrounds.
+   * A function can be passed to create page-specific foregrounds. If
+   * the function returns `undefined`, the page has no foreground.
    */
-  foreground?: Block | ((info: PageInfo) => Block);
+  foreground?: Block | ((info: PageInfo) => Block | undefined);
 
   /**
    * The sequence of blocks that contain the document's content.

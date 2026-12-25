@@ -386,6 +386,41 @@ describe('layout', () => {
       });
     });
 
+    (['header', 'footer', 'background', 'foreground'] as const).forEach((name) => {
+      it(`leaves out ${name} on pages where the function returns undefined`, async () => {
+        const def = readDocumentDefinition({
+          content: [{ text: 'content', breakAfter: 'always' }, { text: 'content' }],
+          [name]: ({ pageNumber }: PageInfo) => (pageNumber === 1 ? { text: name } : undefined),
+        });
+
+        const pages = await layoutPages(def, ctx);
+
+        expect(pages[0][name]).toBeDefined();
+        expect(pages[1][name]).toBeUndefined();
+      });
+    });
+
+    it('does not reserve space for header and footer on pages without them', async () => {
+      const block = ({ pageNumber }: PageInfo) =>
+        pageNumber === 1 ? { text: 'text', fontSize: 10, margin: 20 } : undefined;
+      const def = readDocumentDefinition({
+        margin: 50,
+        content: [{ text: 'content', breakAfter: 'always' }, { text: 'content' }],
+        header: block,
+        footer: block,
+      });
+      const pageHeight = defaultPageSize.height;
+
+      const pages = await layoutPages(def, ctx);
+
+      expect(pages[0].content).toEqual(
+        expect.objectContaining({ y: 30 + 50, height: pageHeight - 2 * (30 + 50) }),
+      );
+      expect(pages[1].content).toEqual(
+        expect.objectContaining({ y: 50, height: pageHeight - 2 * 50 }),
+      );
+    });
+
     it('does not include background and foreground by default', async () => {
       const def = readDocumentDefinition({ content: [{ text: 'content' }] });
 

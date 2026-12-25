@@ -148,6 +148,19 @@ describe('readDocumentDefinition', () => {
     });
   });
 
+  (['header', 'footer', 'background', 'foreground'] as const).forEach((name) => {
+    it(`supports ${name} function that returns undefined`, () => {
+      const fn = ({ pageNumber }: PageInfo) => (pageNumber === 1 ? { text: 'foo' } : undefined);
+
+      const def = readDocumentDefinition({ ...input, [name]: fn });
+
+      expect(def[name]?.({ pageNumber: 1 } as PageInfo)).toEqual(
+        expect.objectContaining({ type: 'text' }),
+      );
+      expect(def[name]?.({ pageNumber: 2 } as PageInfo)).toBeUndefined();
+    });
+  });
+
   it('accepts customData', () => {
     const customData = { foo: 'abc', bar: Uint8Array.of(1, 2, 3) };
 

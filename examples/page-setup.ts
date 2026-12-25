@@ -1,5 +1,5 @@
 import type { BoxLengths, DocumentDefinition } from '../src/index.ts';
-import { line, PdfMaker, text } from '../src/index.ts';
+import { line, PdfMaker, rect, text } from '../src/index.ts';
 import { registerFonts, writePdf } from './common/setup.ts';
 import {
   bodyStyle,
@@ -8,6 +8,7 @@ import {
   footerStyle,
   headerStyle,
   heading,
+  headingStyle,
   paragraph,
   title,
 } from './common/styles.ts';
@@ -18,6 +19,10 @@ const sideMargins = (pageNumber: number): BoxLengths =>
   pageNumber % 2 === 1 ? { left: '25mm', right: '15mm' } : { left: '15mm', right: '25mm' };
 
 const outerSide = (pageNumber: number) => (pageNumber % 2 === 1 ? 'right' : 'left');
+
+// The stamp on the first page has a fixed width, so it can be placed by its left margin.
+const stampWidth = 96;
+const mm = 72 / 25.4;
 
 const document: DocumentDefinition = {
   // Named page sizes are in portrait format. The orientation swaps width and height.
@@ -52,14 +57,33 @@ const document: DocumentDefinition = {
     }),
 
   // The background is drawn behind all other content. It is laid out on the full page,
-  // regardless of the margins, the header, and the footer. A foreground works the same
-  // way, but is drawn on top.
+  // regardless of the margins, the header, and the footer.
   background: text('DRAFT', {
     fontSize: 96,
     color: '#eeeeee',
     textAlign: 'center',
     verticalAlign: 'middle',
   }),
+
+  // The foreground is drawn on top of all other content. Like the header and the footer,
+  // it can be a function. When the function returns nothing, the page has no foreground.
+  // Here, only the first page gets a stamp. The margin moves it to the top right corner.
+  foreground: ({ pageNumber, pageSize }) =>
+    pageNumber === 1
+      ? text('APPROVED', {
+          ...headingStyle,
+          fontSize: 11,
+          letterSpacing: 1.5,
+          color: colors.stamp,
+          textAlign: 'center',
+          width: stampWidth,
+          padding: { x: 6, y: 4 },
+          margin: { left: pageSize.width - stampWidth - 15 * mm, top: 22 * mm },
+          graphics: ({ width, height }) => [
+            rect(0, 0, width, height, { lineColor: colors.stamp, lineWidth: 1.5 }),
+          ],
+        })
+      : undefined,
 
   // Text properties that apply to the entire document
   defaultStyle: bodyStyle,
@@ -131,6 +155,11 @@ const document: DocumentDefinition = {
         'or on top of all other content. They are laid out on the full page, regardless of ' +
         'the margins, the header, and the footer. The watermark in this document is a ' +
         'background that is placed in the middle of the page.',
+    ),
+    paragraph(
+      'Like the header and the footer, they can be functions. A function that returns ' +
+        'nothing leaves out the block on that page. The stamp on the first page is a ' +
+        'foreground that is only returned for page 1.',
     ),
 
     heading('Document properties'),

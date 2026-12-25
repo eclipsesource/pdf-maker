@@ -109,8 +109,8 @@ export async function layoutPages(def: DocumentDefinition, ctx: MakerCtx): Promi
   const makePage = async () => {
     const pageInfo = { pageNumber: pageNumber++, pageSize };
     const pageMargin = def.margin?.(pageInfo) ?? defaultPageMargin;
-    const header = def.header && (await layoutHeader(def.header(pageInfo), pageSize, ctx));
-    const footer = def.footer && (await layoutFooter(def.footer(pageInfo), pageSize, ctx));
+    const header = await layoutHeader(def.header?.(pageInfo), pageSize, ctx);
+    const footer = await layoutFooter(def.footer?.(pageInfo), pageSize, ctx);
 
     const x = 0;
     const y = (header?.y ?? 0) + (header?.height ?? 0);
@@ -152,29 +152,23 @@ export async function layoutPages(def: DocumentDefinition, ctx: MakerCtx): Promi
   // foregrounds don't affect the content, so they are only laid out here.
   for (const [idx, page] of pages.entries()) {
     const pageInfo = { pageCount: pages.length, pageNumber: idx + 1, pageSize };
-    if (typeof def.header === 'function') {
-      page.header = await layoutHeader(def.header(pageInfo), pageSize, ctx);
-    }
-    if (typeof def.footer === 'function') {
-      page.footer = await layoutFooter(def.footer(pageInfo), pageSize, ctx);
-    }
-    if (def.background) {
-      page.background = await layoutPageLayer(def.background(pageInfo), pageSize, ctx);
-    }
-    if (def.foreground) {
-      page.foreground = await layoutPageLayer(def.foreground(pageInfo), pageSize, ctx);
-    }
+    page.header = await layoutHeader(def.header?.(pageInfo), pageSize, ctx);
+    page.footer = await layoutFooter(def.footer?.(pageInfo), pageSize, ctx);
+    page.background = await layoutPageLayer(def.background?.(pageInfo), pageSize, ctx);
+    page.foreground = await layoutPageLayer(def.foreground?.(pageInfo), pageSize, ctx);
   }
   return pages.map(pickDefined);
 }
 
-async function layoutHeader(header: Block, pageSize: Size, ctx: MakerCtx) {
+async function layoutHeader(header: Block | undefined, pageSize: Size, ctx: MakerCtx) {
+  if (!header) return undefined;
   const box = subtractEdges({ x: 0, y: 0, ...pageSize }, header.margin);
   const { frame } = await layoutBlock(header, box, ctx, { keepTogether: true });
   return frame;
 }
 
-async function layoutFooter(footer: Block, pageSize: Size, ctx: MakerCtx) {
+async function layoutFooter(footer: Block | undefined, pageSize: Size, ctx: MakerCtx) {
+  if (!footer) return undefined;
   const box = subtractEdges({ x: 0, y: 0, ...pageSize }, footer.margin);
   const { frame } = await layoutBlock(footer, box, ctx, { keepTogether: true });
   frame.y = pageSize.height - frame.height - (footer.margin?.bottom ?? 0);
@@ -184,7 +178,8 @@ async function layoutFooter(footer: Block, pageSize: Size, ctx: MakerCtx) {
 /**
  * Lays out a background or foreground block on the full page.
  */
-async function layoutPageLayer(block: Block, pageSize: Size, ctx: MakerCtx) {
+async function layoutPageLayer(block: Block | undefined, pageSize: Size, ctx: MakerCtx) {
+  if (!block) return undefined;
   const box = subtractEdges({ x: 0, y: 0, ...pageSize }, block.margin);
   const { frame } = await layoutBlock(block, box, ctx, { keepTogether: true });
   frame.y += getAlignOffsetY(block, box.height - frame.height);

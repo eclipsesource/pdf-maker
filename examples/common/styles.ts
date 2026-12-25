@@ -9,6 +9,7 @@ export const colors = {
   rule: '#dddddd',
   link: '#1f4e8c',
   paper: '#e7e5e0',
+  stamp: '#2e7d32',
 } satisfies Record<string, Color>;
 
 const pageMarginX = '25mm';
