@@ -9,6 +9,13 @@ import { layoutBlock, measureBlockWidth } from './layout.ts';
 // e.g. from subtracting the padding, don't wrap a text that was measured to fit.
 const epsilon = 1e-6;
 
+const isFixed = (column: Block) => column.width != null;
+// Columns of an auto width block are sized by their content, too. This matches the way the
+// block is measured, so the columns get the width they need.
+const isAuto = (column: Block, block: ColumnsBlock) =>
+  !isFixed(column) && !!(column.autoWidth || block.autoWidth);
+const isFlex = (column: Block, block: ColumnsBlock) => !isFixed(column) && !isAuto(column, block);
+
 export async function layoutColumnsContent(
   block: ColumnsBlock,
   box: Box,
@@ -20,19 +27,13 @@ export async function layoutColumnsContent(
   let remainingWidth = box.width - getTotalGap(block);
   let maxColHeight = 0;
 
-  const isFixed = (column: Block) => column.width != null;
-  // Columns of an auto width block are sized by their content, too. This matches the way the
-  // block is measured, so the columns get the width they need.
-  const isAuto = (column: Block) => !isFixed(column) && !!(column.autoWidth || block.autoWidth);
-
   /** Lays out a column in the given width, which does not include the margin. */
   const layoutColumn = async (column: Block, idx: number, width: number) => {
     const marginY = column.margin ? column.margin.top + column.margin.bottom : 0;
     const height = column.height ?? box.height;
     const colBox = { x: 0, y: 0, width, height };
-    const { frame } = await layoutBlock({ ...column, autoWidth: isAuto(column) }, colBox, ctx, {
-      keepTogether: true,
-    });
+    const colBlock = { ...column, autoWidth: isAuto(column, block) };
+    const { frame } = await layoutBlock(colBlock, colBox, ctx, { keepTogether: true });
     children[idx] = frame;
     remainingWidth -= frame.width + getMarginX(column);
     maxColHeight = Math.max(maxColHeight, frame.height + marginY);
@@ -45,10 +46,8 @@ export async function layoutColumnsContent(
     }
   }
 
-  const autoColumns = [...block.columns.entries()].filter(([, column]) => isAuto(column));
-  const flexColumns = [...block.columns.entries()].filter(
-    ([, column]) => !isFixed(column) && !isAuto(column),
-  );
+  const autoColumns = [...block.columns.entries()].filter(([, column]) => isAuto(column, block));
+  const flexColumns = [...block.columns.entries()].filter(([, column]) => isFlex(column, block));
 
   // The shares of these columns are strict, a long word does not widen a column. The only
   // limit is the margin and padding, since a smaller share would result in a negative width.
@@ -60,10 +59,12 @@ export async function layoutColumnsContent(
 
   // layout auto width columns, which share the width that the other columns don't need
   if (autoColumns.length) {
-    const reserved =
-      (await measureFlexColumns(flexColumns, fractions, ctx)) +
-      sum(autoColumns.map(([, col]) => getMarginX(col)));
-    const ranges = await Promise.all(autoColumns.map(([, col]) => measureBlockWidth(col, ctx)));
+    const flexRange = await measureFlexColumns(
+      flexColumns.map(([, col]) => col),
+      ctx,
+    );
+    const reserved = flexRange.min + sum(autoColumns.map(([, col]) => getMarginX(col)));
+    const ranges = await Promise.all(autoColumns.map(([, col]) => measureContentColumn(col, ctx)));
     const widths = shareWidth(ranges, remainingWidth - reserved);
     for (const [i, [idx, column]] of autoColumns.entries()) {
       await layoutColumn(column, idx, widths[i]);
@@ -107,42 +108,54 @@ export async function layoutColumnsContent(
 }
 
 /**
- * Returns the smallest width that lets all the given columns fit their longest word when they
- * divide it by their fractions. The column that needs the most for its fraction decides.
- */
-async function measureFlexColumns(
-  columns: [number, Block][],
-  fractions: number[],
-  ctx: MakerCtx,
-): Promise<number> {
-  const total = sum(fractions);
-  const widths = await Promise.all(
-    columns.map(async ([, col], i) => {
-      const range = await measureBlockWidth(col, ctx);
-      // Multiply first, so that very small fractions don't overflow.
-      return ((range.min + getMarginX(col) + epsilon) * total) / fractions[i];
-    }),
-  );
-  return Math.max(0, ...widths);
-}
-
-/**
- * Measures the total width of all columns, including their margins and the gaps. All columns
- * are measured by their content, although columns without a fixed or auto width share the
- * width by their fractions in the layout.
+ * Measures the total width of all columns, including their margins and the gaps. Columns that
+ * share the width by their fractions count with the width they need for that, all others with
+ * the width of their content.
  */
 export async function measureColumnsContent(
   block: ColumnsBlock,
   ctx: MakerCtx,
 ): Promise<WidthRange> {
-  let min = getTotalGap(block);
-  let max = min;
+  const flexColumns = block.columns.filter((column) => isFlex(column, block));
+  const flexRange = await measureFlexColumns(flexColumns, ctx);
+  let min = getTotalGap(block) + flexRange.min;
+  let max = getTotalGap(block) + flexRange.max;
   for (const column of block.columns) {
-    const range = await measureBlockWidth(column, ctx);
+    if (isFlex(column, block)) continue;
+    const range = await measureContentColumn(column, ctx);
     min += range.min + getMarginX(column);
     max += range.max + getMarginX(column);
   }
   return { min, max };
+}
+
+/**
+ * Measures the width that the given columns need to fit their content, including their
+ * margins, when they divide this width by their fractions. The column that needs the most for
+ * its fraction decides.
+ */
+async function measureFlexColumns(columns: Block[], ctx: MakerCtx): Promise<WidthRange> {
+  const fractions = columns.map((column) => column.fraction ?? 1);
+  const total = sum(fractions);
+  let min = 0;
+  let max = 0;
+  for (const [idx, column] of columns.entries()) {
+    const range = await measureBlockWidth(column, ctx);
+    // Multiply first, so that very small fractions don't overflow.
+    const scale = (width: number) =>
+      ((width + getMarginX(column) + epsilon) * total) / fractions[idx];
+    min = Math.max(min, scale(range.min));
+    max = Math.max(max, scale(range.max));
+  }
+  return { min, max };
+}
+
+/**
+ * Measures a column that does not share the width by a fraction. Unless its width is fixed, it
+ * is laid out as a block with auto width.
+ */
+async function measureContentColumn(column: Block, ctx: MakerCtx): Promise<WidthRange> {
+  return await measureBlockWidth({ ...column, autoWidth: true }, ctx);
 }
 
 /**

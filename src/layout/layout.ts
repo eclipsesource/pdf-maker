@@ -262,9 +262,9 @@ async function layoutBlockContent(
 }
 
 /**
- * Measures the width range of a block, including its padding but not its margin.
- * Children without a fixed width are measured by their content, as in a block with
- * `auto` width.
+ * Measures the width range of a block, including its padding but not its margin. Columns with
+ * a fraction inside the block count with the width they need to fit their content at their
+ * share.
  */
 export async function measureBlockWidth(block: Block, ctx: MakerCtx): Promise<WidthRange> {
   if (block.width != null) return { min: block.width, max: block.width };

@@ -755,6 +755,75 @@ describe('layout-columns', () => {
       ]);
     });
 
+    it('leaves room for the fractions of a nested columns block', async () => {
+      const longText = range(20)
+        .map(() => 'lorem')
+        .join(' ');
+      const nested: ColumnsBlock = {
+        type: 'columns',
+        columns: [
+          { type: 'text', text: [span('w'.repeat(5))], fraction: 1 },
+          { type: 'text', text: [span('a')], fraction: 3 },
+        ],
+      };
+      const columns: Block[] = [{ type: 'text', text: [span(longText)], autoWidth: true }, nested];
+      const block: ColumnsBlock = { type: 'columns', columns };
+
+      const { frame } = await layoutColumnsContent(block, box, ctx);
+
+      expect(frame.children).toEqual([
+        expect.objectContaining({ x: 20, width: expect.closeTo(200, 3) }),
+        expect.objectContaining({
+          x: expect.closeTo(20 + 200, 3),
+          width: expect.closeTo(200, 3),
+          children: [
+            expect.objectContaining({ x: 0, width: expect.closeTo(50, 3), height: 10 }),
+            expect.objectContaining({ x: expect.closeTo(50, 3), width: expect.closeTo(150, 3) }),
+          ],
+        }),
+      ]);
+    });
+
+    it('sizes an auto width column by the fractions of a columns block inside', async () => {
+      const nested: ColumnsBlock = {
+        type: 'columns',
+        columns: [
+          { type: 'text', text: [span('aaaa')] },
+          { type: 'text', text: [span('a')] },
+        ],
+      };
+      const columns: Block[] = [{ type: 'rows', rows: [nested], autoWidth: true }];
+      const block: ColumnsBlock = { type: 'columns', columns };
+
+      const { frame } = await layoutColumnsContent(block, box, ctx);
+
+      expect(frame.children).toEqual([
+        expect.objectContaining({ x: 20, width: expect.closeTo(80, 3), height: 10 }),
+      ]);
+    });
+
+    it('gives auto width columns their smallest width if nested fractions need more', async () => {
+      const nested: ColumnsBlock = {
+        type: 'columns',
+        columns: [
+          { type: 'text', text: [span('Total')], fraction: 1 },
+          { type: 'text', text: [span('12.50')], fraction: 9 },
+        ],
+      };
+      const columns: Block[] = [
+        { type: 'text', text: [span('short label')], autoWidth: true },
+        nested,
+      ];
+      const block: ColumnsBlock = { type: 'columns', columns };
+
+      const { frame } = await layoutColumnsContent(block, box, ctx);
+
+      expect(frame.children).toEqual([
+        expect.objectContaining({ x: 20, width: 50, height: 20 }),
+        expect.objectContaining({ x: 20 + 50, width: 350 }),
+      ]);
+    });
+
     it('puts the gap between columns', async () => {
       const columns: Block[] = [
         { type: 'empty', width: 100 },
@@ -927,7 +996,7 @@ describe('layout-columns', () => {
       expect(await measureColumnsContent(block, ctx)).toEqual({ min: 0, max: 0 });
     });
 
-    it('returns sum of columns, including margins', async () => {
+    it('returns sum of columns, including margins, for auto width block', async () => {
       const margin = { left: 5, right: 6, top: 7, bottom: 8 };
       const block: ColumnsBlock = {
         type: 'columns',
@@ -935,6 +1004,7 @@ describe('layout-columns', () => {
           { type: 'text', text: [span('foo bar')], margin },
           { type: 'text', text: [span('baz')], width: 100 },
         ],
+        autoWidth: true,
       };
 
       expect(await measureColumnsContent(block, ctx)).toEqual({
@@ -952,11 +1022,128 @@ describe('layout-columns', () => {
           { type: 'empty', width: 100 },
         ],
         gap: 10,
+        autoWidth: true,
       };
 
       expect(await measureColumnsContent(block, ctx)).toEqual({
         min: 30 + 10 + 30 + 10 + 100,
         max: 70 + 10 + 30 + 10 + 100,
+      });
+    });
+
+    it('returns the width that columns need to fit at their fractions', async () => {
+      const block: ColumnsBlock = {
+        type: 'columns',
+        columns: [
+          { type: 'text', text: [span('foo bar')], fraction: 1 },
+          { type: 'text', text: [span('a')], fraction: 3 },
+        ],
+      };
+
+      expect(await measureColumnsContent(block, ctx)).toEqual({
+        min: expect.closeTo(30 * 4, 3),
+        max: expect.closeTo(70 * 4, 3),
+      });
+    });
+
+    it('treats columns without a width like a fraction of 1', async () => {
+      const block: ColumnsBlock = {
+        type: 'columns',
+        columns: [
+          { type: 'text', text: [span('foo bar')] },
+          { type: 'text', text: [span('a')] },
+        ],
+      };
+
+      expect(await measureColumnsContent(block, ctx)).toEqual({
+        min: expect.closeTo(30 * 2, 3),
+        max: expect.closeTo(70 * 2, 3),
+      });
+    });
+
+    it('includes the margin in the share of a column with a fraction', async () => {
+      const margin = { left: 5, right: 6, top: 7, bottom: 8 };
+      const block: ColumnsBlock = {
+        type: 'columns',
+        columns: [
+          { type: 'text', text: [span('foo')], margin },
+          { type: 'text', text: [span('a')] },
+        ],
+      };
+
+      expect(await measureColumnsContent(block, ctx)).toEqual({
+        min: expect.closeTo((30 + 11) * 2, 3),
+        max: expect.closeTo((30 + 11) * 2, 3),
+      });
+    });
+
+    it('includes the padding in the share of a column with a fraction', async () => {
+      const padding = { left: 5, right: 6, top: 7, bottom: 8 };
+      const block: ColumnsBlock = {
+        type: 'columns',
+        columns: [
+          { type: 'text', text: [span('foo')], padding },
+          { type: 'text', text: [span('a')] },
+        ],
+      };
+
+      expect(await measureColumnsContent(block, ctx)).toEqual({
+        min: expect.closeTo((30 + 11) * 2, 3),
+        max: expect.closeTo((30 + 11) * 2, 3),
+      });
+    });
+
+    it('ignores a column with a fraction that needs no width for its negative margin', async () => {
+      const margin = { left: -20, right: -20, top: 0, bottom: 0 };
+      const block: ColumnsBlock = {
+        type: 'columns',
+        columns: [
+          { type: 'text', text: [span('foo')], margin },
+          { type: 'text', text: [span('a')] },
+        ],
+      };
+
+      expect(await measureColumnsContent(block, ctx)).toEqual({
+        min: expect.closeTo(10 * 2, 3),
+        max: expect.closeTo(10 * 2, 3),
+      });
+    });
+
+    it('multiplies the fractions of nested columns blocks', async () => {
+      const nested: ColumnsBlock = {
+        type: 'columns',
+        columns: [
+          { type: 'text', text: [span('foo bar')], fraction: 1 },
+          { type: 'text', text: [span('a')], fraction: 3 },
+        ],
+        fraction: 1,
+      };
+      const block: ColumnsBlock = {
+        type: 'columns',
+        columns: [nested, { type: 'text', text: [span('a')], fraction: 2 }],
+      };
+
+      expect(await measureColumnsContent(block, ctx)).toEqual({
+        min: expect.closeTo(30 * 4 * 3, 3),
+        max: expect.closeTo(70 * 4 * 3, 3),
+      });
+    });
+
+    it('adds fixed and auto width columns to the width of columns with a fraction', async () => {
+      const block: ColumnsBlock = {
+        type: 'columns',
+        columns: [
+          { type: 'empty', width: 100 },
+          { type: 'text', text: [span('foo bar')], autoWidth: true },
+          { type: 'text', text: [span('foo')] },
+          { type: 'text', text: [span('a')] },
+        ],
+        gap: 10,
+      };
+
+      expect(await measureColumnsContent(block, ctx)).toEqual({
+        min: expect.closeTo(100 + 30 + 30 * 2 + 30, 3),
+        max: expect.closeTo(100 + 70 + 30 * 2 + 30, 3),
       });
     });
   });
