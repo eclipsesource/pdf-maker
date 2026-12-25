@@ -20,6 +20,7 @@ import { fakeFont, p, range } from '../test/test-utils.ts';
 import { getGlyphRunText } from '../text.ts';
 import {
   avoidsBreakInside,
+  getAlignOffsetY,
   isBreakPossible,
   layoutBlock,
   layoutPages,
@@ -651,6 +652,26 @@ describe('layout', () => {
       const { frame } = await layoutBlock(block, box, { ...ctx, guides: true }, opts);
 
       expect(splitLines(frame)).toEqual([]);
+    });
+  });
+
+  describe('getAlignOffsetY', () => {
+    it('returns 0 by default and for top', () => {
+      expect(getAlignOffsetY({ type: 'empty' }, 100)).toBe(0);
+      expect(getAlignOffsetY({ type: 'empty', verticalAlign: 'top' }, 100)).toBe(0);
+    });
+
+    it('returns half of the free height for middle', () => {
+      expect(getAlignOffsetY({ type: 'empty', verticalAlign: 'middle' }, 100)).toBe(50);
+    });
+
+    it('returns the free height for bottom', () => {
+      expect(getAlignOffsetY({ type: 'empty', verticalAlign: 'bottom' }, 100)).toBe(100);
+    });
+
+    it('returns a negative offset if the block is taller than the box', () => {
+      expect(getAlignOffsetY({ type: 'empty', verticalAlign: 'middle' }, -100)).toBe(-50);
+      expect(getAlignOffsetY({ type: 'empty', verticalAlign: 'bottom' }, -100)).toBe(-100);
     });
   });
 

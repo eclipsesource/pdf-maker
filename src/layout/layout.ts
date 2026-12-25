@@ -317,6 +317,16 @@ function addGuides(frame: Frame, block: Block, splitAfter: boolean, opts?: Layou
 }
 
 /**
+ * Returns the distance to move a block down in a box that has `freeHeight` left over, to
+ * respect the block's vertical alignment. Negative when the block is taller than the box.
+ */
+export function getAlignOffsetY(block: Block, freeHeight: number): number {
+  if (block.verticalAlign === 'middle') return freeHeight / 2;
+  if (block.verticalAlign === 'bottom') return freeHeight;
+  return 0;
+}
+
+/**
  * Whether a break inside the given block must be avoided, either because the user set
  * `breakInside: 'avoid'` or because the layout keeps the block together.
  */

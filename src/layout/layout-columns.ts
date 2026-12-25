@@ -3,7 +3,7 @@ import type { Frame } from '../frame.ts';
 import type { MakerCtx } from '../maker-ctx.ts';
 import type { Block, ColumnsBlock } from '../read/read-block.ts';
 import type { LayoutContent, WidthRange } from './layout.ts';
-import { layoutBlock, measureBlockWidth } from './layout.ts';
+import { getAlignOffsetY, layoutBlock, measureBlockWidth } from './layout.ts';
 
 // Columns that get their smallest width get a bit more than that, so that rounding errors,
 // e.g. from subtracting the padding, don't wrap a text that was measured to fit.
@@ -90,12 +90,8 @@ export async function layoutColumnsContent(
   block.columns.forEach((column, idx) => {
     const child = children[idx];
     const marginY = column.margin ? column.margin.top + column.margin.bottom : 0;
-    child.y = box.y + (column.margin?.top ?? 0);
-    if (column.verticalAlign === 'middle') {
-      child.y += (maxColHeight - child.height - marginY) / 2;
-    } else if (column.verticalAlign === 'bottom') {
-      child.y += maxColHeight - child.height - marginY;
-    }
+    const freeHeight = maxColHeight - child.height - marginY;
+    child.y = box.y + (column.margin?.top ?? 0) + getAlignOffsetY(column, freeHeight);
   });
 
   return {
