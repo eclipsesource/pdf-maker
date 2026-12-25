@@ -74,6 +74,23 @@ describe('layout-rows', () => {
       expect(remainder).toBeUndefined();
     });
 
+    it('lets rows with a fraction take the available width', async () => {
+      const block: RowsBlock = {
+        type: 'rows',
+        rows: [
+          { type: 'empty', height: 50, fraction: 2 },
+          { type: 'text', text: [span('foo')], fraction: 1 },
+        ],
+      };
+
+      const { frame } = await layoutRowsContent(block, box, ctx);
+
+      expect(frame.children).toEqual([
+        expect.objectContaining({ x: 20, y: 30, width: 400, height: 50 }),
+        expect.objectContaining({ x: 20, y: 30 + 50, width: 400 }),
+      ]);
+    });
+
     it('creates children for multiple rows with fixed size and margin', async () => {
       const margin = { left: 5, right: 6, top: 7, bottom: 8 };
       const rows: Block[] = [

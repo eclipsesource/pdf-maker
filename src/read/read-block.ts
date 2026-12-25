@@ -79,6 +79,8 @@ type BlockAttrs = {
   margin?: BoxEdges;
   width?: number;
   autoWidth?: boolean;
+  // The weight of a width given as a fraction, e.g. 2 for `2fr`.
+  fraction?: number;
   height?: number;
   id?: string;
   graphics?: (info: BlockInfo) => Shape[];
@@ -203,19 +205,30 @@ function readBlockAttrs(input: Obj): BlockAttrs {
     breakBefore: optional(types.string({ enum: ['auto', 'always', 'avoid'] })),
     breakAfter: optional(types.string({ enum: ['auto', 'always', 'avoid'] })),
   });
-  const autoWidth = result.width === 'auto';
-  if (autoWidth) {
-    delete result.width;
-    return { ...result, autoWidth } as BlockAttrs;
+  const { width, ...attrs } = result;
+  if (width === 'auto') {
+    return { ...attrs, autoWidth: true } as BlockAttrs;
+  }
+  if (typeof width === 'object') {
+    return { ...attrs, fraction: width.fraction } as BlockAttrs;
   }
   return result as BlockAttrs;
 }
 
-function parseWidth(input: unknown): number | 'auto' {
+function parseWidth(input: unknown): number | 'auto' | { fraction: number } {
   if (input === 'auto') {
     return input;
   }
-  return parseLength(input);
+  if (typeof input === 'string' && input.endsWith('fr')) {
+    const fraction = /^\d*\.?\d+fr$/.test(input) ? parseFloat(input) : 0;
+    if (fraction > 0 && Number.isFinite(fraction)) return { fraction };
+    throw typeError('fraction greater than zero', input);
+  }
+  try {
+    return parseLength(input);
+  } catch {
+    throw typeError("number, length string, fraction, or 'auto'", input);
+  }
 }
 
 export function readTextAttrs(input: Obj): TextAttrs {

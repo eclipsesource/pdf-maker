@@ -1,5 +1,5 @@
 import type { Shape } from './graphics.ts';
-import type { BoxLengths, Length } from './sizes.ts';
+import type { BoxLengths, Fraction, Length } from './sizes.ts';
 import type { Text, TextProps, TextSpan } from './text.ts';
 
 export type Block = TextBlock | ImageBlock | ColumnsBlock | RowsBlock | EmptyBlock;
@@ -215,12 +215,21 @@ export type BlockProps = {
 
   /**
    * The width of the block. If this property is set to `auto`, the
-   * block will use the width of the widest element in the block. In
-   * this case, all children that don't have a fixed width will inherit
-   * the `auto` width. If this property is not set, the block uses the
-   * available width.
+   * block is as wide as its content, but not wider than the available
+   * width.
+   *
+   * A fraction such as `2fr` lets the block take a share of the width
+   * that is left in its parent. The columns of a `columns` block divide
+   * the width that is left by the columns with a fixed or `auto` width
+   * in proportion to their fractions. A block that does not share the
+   * width with others, such as a row, takes all of it. In a `columns`
+   * block with `auto` width, there is no width left to share, so these
+   * columns are sized by their content.
+   *
+   * If this property is not set, the width is `1fr`, so the block uses
+   * the available width.
    */
-  width?: Length | 'auto';
+  width?: Length | Fraction | 'auto';
 
   /**
    * The height of the block. If this property is not set, the block

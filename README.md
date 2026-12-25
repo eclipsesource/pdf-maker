@@ -453,8 +453,12 @@ To arrange blocks horizontally, they can be included in a _columns_
 block. The width of each column can be set using the `width` property.
 When the width is set to `auto`, the column will shrink to the width of
 its content. If there is not enough room for all `auto` columns, they
-share the available width. The remaining space is distributed evenly
-across all columns that have no width set.
+share the available width.
+
+The remaining space is divided among the other columns. A fraction such
+as `2fr` sets the share of a column, so a column with `2fr` gets twice
+the space of a column with `1fr`. A column that has no width set is the
+same as a column with `1fr`.
 
 Column blocks can be created using the `columns()` function, which takes
 an array of blocks and an optional object with
@@ -466,6 +470,14 @@ const block = columns([
   text('Column 1', { width: 100 }), // 100 pt wide
   text('Column 2'), // gets half of the remaining width
   text('Column 3'), // gets half of the remaining width
+]);
+```
+
+```ts
+const block = columns([
+  text('Column 1', { width: 'auto' }), // as wide as its text
+  text('Column 2', { width: '2fr' }), // gets 2/3 of the remaining width
+  text('Column 3', { width: '1fr' }), // gets 1/3 of the remaining width
 ]);
 ```
 
@@ -554,8 +566,12 @@ The following properties can be set for all types of blocks:
 - `padding`: Space to leave between the content and the edges of the
   block.
 - `margin`: Space to surround the block.
-- `width`: The width of the block. If this property is set to `auto`,
-  the block will use the width of its content.
+- `width`: The width of the block, as a length, `auto`, or a fraction.
+  With `auto`, the block is as wide as its content. With a fraction such
+  as `2fr`, the block takes a share of the width that is left in its
+  parent. [Columns](#columns) divide this width by their fractions, a
+  block that does not share the width with others takes all of it.
+  Defaults to `1fr`.
 - `height`: The height of the block. If this property is not set, the
   height of the block is defined by its content.
 - `verticalAlign`: Aligns the block vertically within a columns block.

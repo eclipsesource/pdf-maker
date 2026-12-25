@@ -376,6 +376,14 @@ describe('layout', () => {
       expect(frame).toEqual({ x: box.x, y: box.y, width: box.width, height: 7 + 8 });
     });
 
+    it('lets a block with a fraction take the available width', async () => {
+      const block: EmptyBlock = { type: 'empty', fraction: 2 };
+
+      const { frame } = await layoutBlock(block, box, ctx);
+
+      expect(frame).toEqual({ x: box.x, y: box.y, width: box.width, height: 0 });
+    });
+
     it('creates frame for empty block with auto width', async () => {
       const padding = { left: 5, right: 6, top: 7, bottom: 8 };
       const block: EmptyBlock = { type: 'empty', padding, autoWidth: true };
@@ -441,6 +449,25 @@ describe('layout', () => {
       ]);
       const textRow = (frame.children![0].objects![0] as TextObject).rows[0];
       expect(textRow).toEqual(expect.objectContaining({ x: expect.closeTo(80, 3), width: 30 }));
+    });
+
+    it('lets children with a fraction fill a block with auto width', async () => {
+      const block: RowsBlock = {
+        type: 'rows',
+        rows: [
+          { type: 'text', text: [span('foo', attrs)], fraction: 2 },
+          { type: 'text', text: [span('lorem ipsum', attrs)] },
+        ],
+        autoWidth: true,
+      };
+
+      const { frame } = await layoutBlock(block, box, ctx);
+
+      expect(frame.width).toEqual(110);
+      expect(frame.children).toEqual([
+        expect.objectContaining({ width: expect.closeTo(110, 3) }),
+        expect.objectContaining({ width: expect.closeTo(110, 3) }),
+      ]);
     });
 
     it('passes measured width to graphics of children in block with auto width', async () => {

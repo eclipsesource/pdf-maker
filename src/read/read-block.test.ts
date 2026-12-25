@@ -252,11 +252,48 @@ describe('readTextBlock', () => {
     );
   });
 
+  it('reads auto width', () => {
+    const result = readTextBlock({ text: [], width: 'auto' });
+
+    expect(result).toEqual({ type: 'text', text: [], autoWidth: true });
+    expect(result).not.toHaveProperty('width');
+  });
+
+  it('reads width as fraction', () => {
+    const result = readTextBlock({ text: [], width: '2fr' });
+
+    expect(result).toEqual({ type: 'text', text: [], fraction: 2 });
+    expect(result).not.toHaveProperty('width');
+  });
+
+  it('reads fractions with decimals', () => {
+    expect(readTextBlock({ text: [], width: '1.5fr' }).fraction).toBe(1.5);
+    expect(readTextBlock({ text: [], width: '.5fr' }).fraction).toBe(0.5);
+  });
+
   it('checks width', () => {
     const input = { text: [], width: 'foo' };
 
     expect(() => readTextBlock(input)).toThrow(
-      new TypeError('Invalid value for "width": Expected number or length string, got: \'foo\''),
+      new TypeError(
+        "Invalid value for \"width\": Expected number, length string, fraction, or 'auto', got: 'foo'",
+      ),
+    );
+  });
+
+  it('rejects a fraction that is not a finite number', () => {
+    const input = { text: [], width: `1${'0'.repeat(400)}fr` };
+
+    expect(() => readTextBlock(input)).toThrow(/Expected fraction greater than zero/);
+  });
+
+  it.each(['0fr', '-1fr', 'fr', 'xfr', '1 fr', '1e2fr'])('rejects the fraction %s', (width) => {
+    const input = { text: [], width };
+
+    expect(() => readTextBlock(input)).toThrow(
+      new TypeError(
+        `Invalid value for "width": Expected fraction greater than zero, got: '${width}'`,
+      ),
     );
   });
 

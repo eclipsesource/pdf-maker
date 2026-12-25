@@ -15,6 +15,16 @@ export type Length = number | `${number}${LengthUnit}`;
 export type LengthUnit = 'pt' | 'in' | 'mm' | 'cm';
 
 /**
+ * A share of the space that is left in the parent block, as a positive
+ * number followed by `fr`. Blocks that share this space, like the
+ * columns of a `columns` block, divide it in proportion to their
+ * numbers, so a block with `2fr` gets twice the share of a block with
+ * `1fr`. A block that does not share the space with others takes all of
+ * it.
+ */
+export type Fraction = `${number}fr`;
+
+/**
  * A set of lengths to describe the inner or outer edges of a box. Used
  * for paddings and margins.
  */

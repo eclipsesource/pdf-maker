@@ -70,7 +70,8 @@ export async function layoutColumnsContent(
   }
 
   // divide the remaining width among the remaining columns and layout those
-  const shares = shareWidth(flexRanges, remainingWidth);
+  const fractions = flexColumns.map(([, column]) => column.fraction ?? 1);
+  const shares = shareWidth(flexRanges, remainingWidth, fractions);
   for (const [i, [idx, column]] of flexColumns.entries()) {
     await layoutColumn(column, idx, shares[i] - getMarginX(column));
   }
@@ -107,7 +108,8 @@ export async function layoutColumnsContent(
 
 /**
  * Measures the total width of all columns, including their margins. All columns are measured
- * by their content, although columns without a width share the width equally in the layout.
+ * by their content, although columns without a fixed or auto width share the width by their
+ * fractions in the layout.
  */
 export async function measureColumnsContent(
   block: ColumnsBlock,
@@ -124,26 +126,28 @@ export async function measureColumnsContent(
 }
 
 /**
- * Divides the given width equally among columns, but gives no column less than its smallest
- * width or more than it needs. Columns that hit one of these limits leave the difference to
- * the others.
+ * Divides the given width among columns in proportion to their weights, equally by default,
+ * but gives no column less than its smallest width or more than it needs. Columns that hit one
+ * of these limits leave the difference to the others.
  */
-function shareWidth(ranges: WidthRange[], width: number): number[] {
+function shareWidth(ranges: WidthRange[], width: number, weights = ranges.map(() => 1)): number[] {
   const widths: number[] = [];
   let rest = width;
   let open = ranges.map((_, idx) => idx);
   while (open.length) {
-    const share = rest / open.length;
-    const tooSmall = open.filter((idx) => ranges[idx].min > share);
-    const tooLarge = open.filter((idx) => ranges[idx].max < share);
+    const total = sum(open.map((idx) => weights[idx]));
+    // Multiply first, so that very small weights don't overflow.
+    const share = (idx: number) => (rest * weights[idx]) / total;
+    const tooSmall = open.filter((idx) => ranges[idx].min > share(idx));
+    const tooLarge = open.filter((idx) => ranges[idx].max < share(idx));
     if (!tooSmall.length && !tooLarge.length) {
-      open.forEach((idx) => (widths[idx] = share));
+      open.forEach((idx) => (widths[idx] = share(idx)));
       break;
     }
     // Settle only the limits that are off by more in total, as in CSS flexbox. Settling
     // both at once could fix a column to a limit that it would not hit in the end.
-    const missing = sum(tooSmall.map((idx) => ranges[idx].min - share));
-    const spare = sum(tooLarge.map((idx) => share - ranges[idx].max));
+    const missing = sum(tooSmall.map((idx) => ranges[idx].min - share(idx)));
+    const spare = sum(tooLarge.map((idx) => share(idx) - ranges[idx].max));
     const settled = missing >= spare ? tooSmall : tooLarge;
     for (const idx of settled) {
       widths[idx] = missing >= spare ? ranges[idx].min : ranges[idx].max;

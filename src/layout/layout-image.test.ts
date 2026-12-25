@@ -130,6 +130,20 @@ describe('layout-image', () => {
       });
     });
 
+    it('takes the available width but does not scale image with a fraction', async () => {
+      const block: ImageBlock = { type: 'image', image: 'img-72-48', fraction: 2 };
+
+      const { frame } = await layoutImageContent(block, box, ctx);
+
+      expect(frame).toEqual({
+        objects: [
+          expect.objectContaining({ x: 20 + (400 - 72) / 2, y: 30, width: 72, height: 48 }),
+        ],
+        width: box.width,
+        height: 48,
+      });
+    });
+
     it('scales image down to fit into available width if no fixed bounds', async () => {
       const block: ImageBlock = { type: 'image', image: 'img-720-480' };
 

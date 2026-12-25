@@ -161,7 +161,7 @@ Text goes through several processing steps before layout:
 
 - Arranges child blocks horizontally.
 - Layout order: fixed-width columns first, then auto-width columns, then
-  remaining columns share the leftover space equally.
+  remaining columns share the leftover space by their fractions.
 - Supports vertical alignment (`top`/`middle`/`bottom`) within columns.
 
 **Image layout** (`src/layout/layout-image.ts`):
