@@ -128,7 +128,12 @@ const document: DocumentDefinition = {
     paragraph([
       'A column with a fixed width takes exactly this width. A column with the width ',
       code('auto'),
-      ' shrinks to its content. All other columns share the remaining space equally.',
+      ' shrinks to its content. All other columns share the remaining space. A fraction ' +
+        'such as ',
+      code('2fr'),
+      ' sets the share of a column. A column without a width is the same as a column with ',
+      code('1fr'),
+      '.',
     ]),
     columns(
       [
@@ -140,11 +145,51 @@ const document: DocumentDefinition = {
       ],
       { margin: { y: 6 } },
     ),
+    columns(
+      [
+        box("width: '1fr'", { width: '1fr' }),
+        box("width: '2fr'", { width: '2fr' }),
+        box("width: '3fr'", { width: '3fr' }),
+      ],
+      { margin: { y: 6 } },
+    ),
+
+    heading('Auto width'),
+    paragraph([
+      'Any block can have the width ',
+      code('auto'),
+      ', not only a column. The block is then as wide as its content, and the blocks inside ' +
+        'fill this width. When the columns with the width ',
+      code('auto'),
+      ' do not all fit, they share the available width, but no column gets more than it needs.',
+    ]),
+    rows([box('a row with a longer text'), box("textAlign: 'right'", { textAlign: 'right' })], {
+      width: 'auto',
+      padding: 4,
+      margin: { y: 6 },
+      graphics: dashed,
+    }),
+    columns(
+      [
+        box("width: 'auto'", { width: 'auto' }),
+        box("width: 'auto', with a text that is too long to fit into a single line", {
+          width: 'auto',
+        }),
+        box(
+          "width: 'auto', with a text that is even longer and so does not fit into a single " +
+            'line either',
+          { width: 'auto' },
+        ),
+      ],
+      { margin: { y: 6 } },
+    ),
 
     heading('Nesting'),
     paragraph(
       'A column can hold a rows block, and a row can hold a columns block. A block is as high ' +
         'as its content unless it has a fixed height.',
+      // Keep the sample on the same page as its introduction
+      { breakAfter: 'avoid' },
     ),
     columns(
       [
