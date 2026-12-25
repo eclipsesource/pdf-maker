@@ -458,7 +458,9 @@ share the available width.
 The remaining space is divided among the other columns. A fraction such
 as `2fr` sets the share of a column, so a column with `2fr` gets twice
 the space of a column with `1fr`. A column that has no width set is the
-same as a column with `1fr`.
+same as a column with `1fr`. A word that is too long for its column does
+not make the column wider. Columns with `auto` width leave enough room
+for the others to fit their longest word, if possible.
 
 Column blocks can be created using the `columns()` function, which takes
 an array of blocks and an optional object with

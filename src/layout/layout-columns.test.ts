@@ -210,7 +210,75 @@ describe('layout-columns', () => {
       ]);
     });
 
-    it('gives each flexible column at least its longest word', async () => {
+    it('leaves room for flexible columns to fit their longest word at equal shares', async () => {
+      const longText = range(20)
+        .map(() => 'lorem')
+        .join(' ');
+      const block: ColumnsBlock = {
+        type: 'columns',
+        columns: [
+          { type: 'text', text: [span(longText)], autoWidth: true },
+          { type: 'text', text: [span('w'.repeat(10))] },
+          { type: 'text', text: [span('a')] },
+        ],
+      };
+
+      const { frame } = await layoutColumnsContent(block, box, ctx);
+
+      expect(frame.children).toEqual([
+        expect.objectContaining({ x: 20, width: expect.closeTo(200, 3) }),
+        expect.objectContaining({ x: expect.closeTo(20 + 200, 3), width: expect.closeTo(100, 3) }),
+        expect.objectContaining({ x: expect.closeTo(20 + 300, 3), width: expect.closeTo(100, 3) }),
+      ]);
+    });
+
+    it('leaves room for the padding of flexible columns', async () => {
+      const longText = range(20)
+        .map(() => 'lorem')
+        .join(' ');
+      const padding = { left: 15, right: 15, top: 0, bottom: 0 };
+      const block: ColumnsBlock = {
+        type: 'columns',
+        columns: [
+          { type: 'text', text: [span(longText)], autoWidth: true },
+          { type: 'text', text: [span('w'.repeat(10))], padding },
+          { type: 'text', text: [span('a')] },
+        ],
+      };
+
+      const { frame } = await layoutColumnsContent(block, box, ctx);
+
+      expect(frame.children).toEqual([
+        expect.objectContaining({ x: 20, width: expect.closeTo(140, 3) }),
+        expect.objectContaining({ x: expect.closeTo(20 + 140, 3), width: expect.closeTo(130, 3) }),
+        expect.objectContaining({ x: expect.closeTo(20 + 270, 3), width: expect.closeTo(130, 3) }),
+      ]);
+    });
+
+    it('leaves less room for flexible columns with a negative margin', async () => {
+      const longText = range(20)
+        .map(() => 'lorem')
+        .join(' ');
+      const margin = { left: -20, right: -20, top: 0, bottom: 0 };
+      const block: ColumnsBlock = {
+        type: 'columns',
+        columns: [
+          { type: 'text', text: [span(longText)], autoWidth: true },
+          { type: 'text', text: [span('w'.repeat(10))], margin },
+          { type: 'text', text: [span('a')] },
+        ],
+      };
+
+      const { frame } = await layoutColumnsContent(block, box, ctx);
+
+      expect(frame.children).toEqual([
+        expect.objectContaining({ x: 20, width: expect.closeTo(280, 3) }),
+        expect.objectContaining({ x: expect.closeTo(20 + 260, 3), width: expect.closeTo(100, 3) }),
+        expect.objectContaining({ x: expect.closeTo(20 + 340, 3), width: expect.closeTo(60, 3) }),
+      ]);
+    });
+
+    it("shares the width equally if the longest word of a flexible column doesn't fit", async () => {
       const longText = range(20)
         .map(() => 'lorem')
         .join(' ');
@@ -227,16 +295,9 @@ describe('layout-columns', () => {
       const { frame } = await layoutColumnsContent(block, box, ctx);
 
       expect(frame.children).toEqual([
-        expect.objectContaining({ x: 20, width: expect.closeTo(90, 3) }),
-        expect.objectContaining({
-          x: expect.closeTo(20 + 90, 3),
-          width: expect.closeTo(200, 3),
-          height: 10,
-        }),
-        expect.objectContaining({
-          x: expect.closeTo(20 + 90 + 200, 3),
-          width: expect.closeTo(10, 3),
-        }),
+        expect.objectContaining({ x: 20, width: 50 }),
+        expect.objectContaining({ x: 20 + 50, width: 125 }),
+        expect.objectContaining({ x: 20 + 50 + 125, width: 125 }),
       ]);
     });
 
@@ -313,7 +374,7 @@ describe('layout-columns', () => {
       ]);
     });
 
-    it('gives columns their smallest width if there is no width left', async () => {
+    it('gives auto width columns their smallest width if there is no width left', async () => {
       const block: ColumnsBlock = {
         type: 'columns',
         columns: [
@@ -329,7 +390,7 @@ describe('layout-columns', () => {
       expect(frame.children).toEqual([
         expect.objectContaining({ x: 20, width: 100 }),
         expect.objectContaining({ x: 20 + 100, width: 30, height: 20 }),
-        expect.objectContaining({ x: 20 + 100 + 30, width: expect.closeTo(30, 3), height: 10 }),
+        expect.objectContaining({ x: 20 + 100 + 30, width: 0 }),
       ]);
     });
 
@@ -642,7 +703,7 @@ describe('layout-columns', () => {
       ]);
     });
 
-    it('gives a column with a fraction its longest word next to an auto width column', async () => {
+    it('divides the width by the fractions next to an auto width column', async () => {
       const columns: Block[] = [
         { type: 'text', text: [span('foo')], autoWidth: true },
         { type: 'text', text: [span('w'.repeat(20))], fraction: 1 },
@@ -653,9 +714,29 @@ describe('layout-columns', () => {
       const { frame } = await layoutColumnsContent(block, box, ctx);
 
       expect(frame.children).toEqual([
-        expect.objectContaining({ x: 20, width: expect.closeTo(30, 3) }),
-        expect.objectContaining({ x: expect.closeTo(20 + 30, 3), width: expect.closeTo(200, 3) }),
-        expect.objectContaining({ x: expect.closeTo(20 + 230, 3), width: expect.closeTo(170, 3) }),
+        expect.objectContaining({ x: 20, width: 30 }),
+        expect.objectContaining({ x: 20 + 30, width: 92.5 }),
+        expect.objectContaining({ x: 20 + 30 + 92.5, width: 277.5 }),
+      ]);
+    });
+
+    it('leaves room for the longest word of a column at its fraction', async () => {
+      const longText = range(20)
+        .map(() => 'lorem')
+        .join(' ');
+      const columns: Block[] = [
+        { type: 'text', text: [span(longText)], autoWidth: true },
+        { type: 'text', text: [span('w'.repeat(5))], fraction: 1 },
+        { type: 'text', text: [span('a')], fraction: 3 },
+      ];
+      const block: ColumnsBlock = { type: 'columns', columns };
+
+      const { frame } = await layoutColumnsContent(block, box, ctx);
+
+      expect(frame.children).toEqual([
+        expect.objectContaining({ x: 20, width: expect.closeTo(200, 3) }),
+        expect.objectContaining({ x: expect.closeTo(20 + 200, 3), width: expect.closeTo(50, 3) }),
+        expect.objectContaining({ x: expect.closeTo(20 + 250, 3), width: expect.closeTo(150, 3) }),
       ]);
     });
 

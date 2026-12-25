@@ -49,25 +49,18 @@ export async function layoutColumnsContent(
     ([, column]) => !isFixed(column) && !isAuto(column),
   );
 
-  // A share must not be smaller than the margin and padding, that would result in a negative
-  // width. Without auto width columns, this is the only limit: a long word does not widen a
-  // column.
-  let flexRanges = flexColumns.map(([, col]) => ({
+  // The shares of these columns are strict, a long word does not widen a column. The only
+  // limit is the margin and padding, since a smaller share would result in a negative width.
+  const flexRanges = flexColumns.map(([, col]) => ({
     min: getMarginX(col) + getPaddingX(col),
     max: Infinity,
   }));
+  const fractions = flexColumns.map(([, column]) => column.fraction ?? 1);
 
   // layout auto width columns, which share the width that the other columns don't need
   if (autoColumns.length) {
-    // Leave room for the margins and the smallest width of the columns that are laid out later.
-    flexRanges = await Promise.all(
-      flexColumns.map(async ([, col]) => {
-        const range = await measureBlockWidth(col, ctx);
-        return { min: range.min + getMarginX(col) + epsilon, max: Infinity };
-      }),
-    );
     const reserved =
-      sum(flexRanges.map((range) => range.min)) +
+      (await measureFlexColumns(flexColumns, fractions, ctx)) +
       sum(autoColumns.map(([, col]) => getMarginX(col)));
     const ranges = await Promise.all(autoColumns.map(([, col]) => measureBlockWidth(col, ctx)));
     const widths = shareWidth(ranges, remainingWidth - reserved);
@@ -77,7 +70,6 @@ export async function layoutColumnsContent(
   }
 
   // divide the remaining width among the remaining columns and layout those
-  const fractions = flexColumns.map(([, column]) => column.fraction ?? 1);
   const shares = shareWidth(flexRanges, remainingWidth, fractions);
   for (const [i, [idx, column]] of flexColumns.entries()) {
     await layoutColumn(column, idx, shares[i] - getMarginX(column));
@@ -111,6 +103,26 @@ export async function layoutColumnsContent(
       height: maxColHeight,
     },
   };
+}
+
+/**
+ * Returns the smallest width that lets all the given columns fit their longest word when they
+ * divide it by their fractions. The column that needs the most for its fraction decides.
+ */
+async function measureFlexColumns(
+  columns: [number, Block][],
+  fractions: number[],
+  ctx: MakerCtx,
+): Promise<number> {
+  const total = sum(fractions);
+  const widths = await Promise.all(
+    columns.map(async ([, col], i) => {
+      const range = await measureBlockWidth(col, ctx);
+      // Multiply first, so that very small fractions don't overflow.
+      return ((range.min + getMarginX(col) + epsilon) * total) / fractions[i];
+    }),
+  );
+  return Math.max(0, ...widths);
 }
 
 /**
