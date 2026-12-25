@@ -49,8 +49,15 @@ export async function layoutColumnsContent(
     ([, column]) => !isFixed(column) && !isAuto(column),
   );
 
+  // A share must not be smaller than the margin and padding, that would result in a negative
+  // width. Without auto width columns, this is the only limit: a long word does not widen a
+  // column.
+  let flexRanges = flexColumns.map(([, col]) => ({
+    min: getMarginX(col) + getPaddingX(col),
+    max: Infinity,
+  }));
+
   // layout auto width columns, which share the width that the other columns don't need
-  let flexRanges = flexColumns.map(() => ({ min: 0, max: Infinity }));
   if (autoColumns.length) {
     // Leave room for the margins and the smallest width of the columns that are laid out later.
     flexRanges = await Promise.all(
@@ -160,6 +167,10 @@ function shareWidth(ranges: WidthRange[], width: number, weights = ranges.map(()
 
 function getMarginX(block: Block): number {
   return block.margin ? block.margin.left + block.margin.right : 0;
+}
+
+function getPaddingX(block: Block): number {
+  return block.padding ? block.padding.left + block.padding.right : 0;
 }
 
 function sum(values: number[]): number {

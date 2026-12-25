@@ -532,6 +532,101 @@ describe('layout-columns', () => {
       ]);
     });
 
+    it('does not give a column with a fraction less than its margin', async () => {
+      const margin = { left: 30, right: 30, top: 0, bottom: 0 };
+      const columns: Block[] = [
+        { type: 'text', text: [span('Column One')], fraction: 1, margin },
+        { type: 'text', text: [span('Column Two')], fraction: 9 },
+      ];
+      const block: ColumnsBlock = { type: 'columns', columns };
+
+      const { frame } = await layoutColumnsContent(block, box, ctx);
+
+      expect(frame.children).toEqual([
+        expect.objectContaining({ x: 20 + 30, width: 0 }),
+        expect.objectContaining({ x: 20 + 60, width: 340 }),
+      ]);
+    });
+
+    it('does not give a column with a fraction less than its margin and padding', async () => {
+      const margin = { left: 30, right: 30, top: 0, bottom: 0 };
+      const padding = { left: 10, right: 10, top: 0, bottom: 0 };
+      const columns: Block[] = [
+        { type: 'text', text: [span('Column One')], fraction: 1, margin, padding },
+        { type: 'text', text: [span('Column Two')], fraction: 9 },
+      ];
+      const block: ColumnsBlock = { type: 'columns', columns };
+
+      const { frame } = await layoutColumnsContent(block, box, ctx);
+
+      expect(frame.children).toEqual([
+        expect.objectContaining({ x: 20 + 30, width: 20 }),
+        expect.objectContaining({ x: 20 + 80, width: 320 }),
+      ]);
+    });
+
+    it('widens a column with a fraction by its one-sided negative margin', async () => {
+      const margin = { left: -50, right: 0, top: 0, bottom: 0 };
+      const columns: Block[] = [
+        { type: 'text', text: [span('Column One')], fraction: 1, margin },
+        { type: 'text', text: [span('Column Two')], fraction: 1 },
+      ];
+      const block: ColumnsBlock = { type: 'columns', columns };
+
+      const { frame } = await layoutColumnsContent(block, box, ctx);
+
+      expect(frame.children).toEqual([
+        expect.objectContaining({ x: 20 - 50, width: 200 + 50 }),
+        expect.objectContaining({ x: 20 + 200, width: 200 }),
+      ]);
+    });
+
+    it('gives columns with a fraction no width if fixed columns take it all', async () => {
+      const columns: Block[] = [
+        { type: 'empty', width: 500 },
+        { type: 'text', text: [span('Column Two')], fraction: 1 },
+      ];
+      const block: ColumnsBlock = { type: 'columns', columns };
+
+      const { frame } = await layoutColumnsContent(block, box, ctx);
+
+      expect(frame.children).toEqual([
+        expect.objectContaining({ x: 20, width: 500 }),
+        expect.objectContaining({ x: 20 + 500, width: 0 }),
+      ]);
+    });
+
+    it('widens a column with a fraction by its negative margin', async () => {
+      const margin = { left: -10, right: -10, top: 0, bottom: 0 };
+      const columns: Block[] = [
+        { type: 'text', text: [span('Column One')], fraction: 1, margin },
+        { type: 'text', text: [span('Column Two')], fraction: 1 },
+      ];
+      const block: ColumnsBlock = { type: 'columns', columns };
+
+      const { frame } = await layoutColumnsContent(block, box, ctx);
+
+      expect(frame.children).toEqual([
+        expect.objectContaining({ x: 20 - 10, width: 200 + 20 }),
+        expect.objectContaining({ x: 20 + 200, width: 200 }),
+      ]);
+    });
+
+    it('does not widen a column with a fraction for a long word', async () => {
+      const columns: Block[] = [
+        { type: 'text', text: [span('w'.repeat(20))], fraction: 1 },
+        { type: 'text', text: [span('a')], fraction: 3 },
+      ];
+      const block: ColumnsBlock = { type: 'columns', columns };
+
+      const { frame } = await layoutColumnsContent(block, box, ctx);
+
+      expect(frame.children).toEqual([
+        expect.objectContaining({ x: 20, width: 100 }),
+        expect.objectContaining({ x: 20 + 100, width: 300 }),
+      ]);
+    });
+
     it('divides the width by very small fractions', async () => {
       const columns: Block[] = [
         { type: 'text', text: [span('Column One')], fraction: 1e-322 },
