@@ -586,7 +586,9 @@ The following properties can be set for all types of blocks:
   Defaults to `1fr`.
 - `height`: The height of the block. If this property is not set, the
   height of the block is defined by its content.
-- `verticalAlign`: Aligns the block vertically within a columns block.
+- `verticalAlign`: Aligns the block vertically within a columns block,
+  or on the page when the block is a [background or
+  foreground](#backgrounds-and-foregrounds).
   Supported values are `top`, `middle`, and `bottom`. By default, blocks
   are top-aligned.
 - `id`: An optional _unique_ id for the element that can be used as an
@@ -651,6 +653,35 @@ const document = {
       textAlign: 'right',
       margin: { x: '20mm', bottom: '7mm' },
     }),
+  content: [text('Lorem ipsum'), text('dolor sit amet')],
+};
+```
+
+### Backgrounds and foregrounds
+
+The optional `background` and `foreground` properties define a block
+that is drawn on each page, behind or on top of all other content. Use
+them for a letterhead, a page border, or a watermark. Like `header` and
+`footer`, both accept either a single block or a function that returns
+a block.
+
+The block is laid out on the full page, regardless of the page margins,
+header, and footer. To move it away from the edges of the page, give it
+a `margin`. To move it to the middle or to the bottom of the page, set
+its `verticalAlign`.
+
+Like any block, it is only as high as its content. For a block that
+covers the page, such as a page border drawn with `graphics`, use a
+function and set the `height` to that of the `pageSize` it receives.
+
+```ts
+const document = {
+  background: text('DRAFT', {
+    fontSize: 120,
+    color: '#eeeeee',
+    textAlign: 'center',
+    verticalAlign: 'middle',
+  }),
   content: [text('Lorem ipsum'), text('dolor sit amet')],
 };
 ```

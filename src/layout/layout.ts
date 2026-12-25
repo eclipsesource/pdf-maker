@@ -148,7 +148,8 @@ export async function layoutPages(def: DocumentDefinition, ctx: MakerCtx): Promi
     await makePage();
   }
 
-  // Re-layout headers and footers to provide them with the final page count.
+  // Re-layout headers and footers to provide them with the final page count. Backgrounds and
+  // foregrounds don't affect the content, so they are only laid out here.
   for (const [idx, page] of pages.entries()) {
     const pageInfo = { pageCount: pages.length, pageNumber: idx + 1, pageSize };
     if (typeof def.header === 'function') {
@@ -156,6 +157,12 @@ export async function layoutPages(def: DocumentDefinition, ctx: MakerCtx): Promi
     }
     if (typeof def.footer === 'function') {
       page.footer = await layoutFooter(def.footer(pageInfo), pageSize, ctx);
+    }
+    if (def.background) {
+      page.background = await layoutPageLayer(def.background(pageInfo), pageSize, ctx);
+    }
+    if (def.foreground) {
+      page.foreground = await layoutPageLayer(def.foreground(pageInfo), pageSize, ctx);
     }
   }
   return pages.map(pickDefined);
@@ -171,6 +178,16 @@ async function layoutFooter(footer: Block, pageSize: Size, ctx: MakerCtx) {
   const box = subtractEdges({ x: 0, y: 0, ...pageSize }, footer.margin);
   const { frame } = await layoutBlock(footer, box, ctx, { keepTogether: true });
   frame.y = pageSize.height - frame.height - (footer.margin?.bottom ?? 0);
+  return frame;
+}
+
+/**
+ * Lays out a background or foreground block on the full page.
+ */
+async function layoutPageLayer(block: Block, pageSize: Size, ctx: MakerCtx) {
+  const box = subtractEdges({ x: 0, y: 0, ...pageSize }, block.margin);
+  const { frame } = await layoutBlock(block, box, ctx, { keepTogether: true });
+  frame.y += getAlignOffsetY(block, box.height - frame.height);
   return frame;
 }
 

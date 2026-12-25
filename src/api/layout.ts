@@ -253,7 +253,8 @@ export type BlockProps = {
   textAlign?: Alignment;
 
   /**
-   * Aligns this block vertically within a columns block.
+   * Aligns this block vertically within a columns block, or on the page when the block
+   * is the `background` or `foreground` of a document.
    */
   verticalAlign?: 'top' | 'middle' | 'bottom';
 

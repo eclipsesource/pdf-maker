@@ -17,6 +17,8 @@ export type Page = {
   content: Frame;
   header?: Frame;
   footer?: Frame;
+  background?: Frame;
+  foreground?: Frame;
   pdfPage: PDFPage;
   textState?: TextState;
 };

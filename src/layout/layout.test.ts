@@ -330,6 +330,71 @@ describe('layout', () => {
       );
     });
 
+    (['background', 'foreground'] as const).forEach((name) => {
+      it(`lays out ${name} on the full page`, async () => {
+        const def = readDocumentDefinition({
+          margin: 50,
+          content: [{ text: 'content' }],
+          header: { text: 'header', margin: 20, fontSize: 10 },
+          [name]: { text: name, fontSize: 10 },
+        });
+
+        const pages = await layoutPages(def, ctx);
+
+        expect(pages[0][name]).toEqual(
+          expect.objectContaining({ x: 0, y: 0, width: defaultPageSize.width, height: 10 }),
+        );
+      });
+
+      it(`respects margin of ${name}`, async () => {
+        const def = readDocumentDefinition({
+          content: [{ text: 'content' }],
+          [name]: { text: name, fontSize: 10, margin: 20 },
+        });
+
+        const pages = await layoutPages(def, ctx);
+
+        expect(pages[0][name]).toEqual(
+          expect.objectContaining({ x: 20, y: 20, width: defaultPageSize.width - 40, height: 10 }),
+        );
+      });
+
+      it(`respects verticalAlign of ${name}`, async () => {
+        const layoutWith = async (verticalAlign: string) => {
+          const def = readDocumentDefinition({
+            content: [{ text: 'content' }],
+            [name]: { text: name, fontSize: 10, margin: 20, verticalAlign },
+          });
+          return (await layoutPages(def, ctx))[0][name];
+        };
+        const pageHeight = defaultPageSize.height;
+
+        expect((await layoutWith('middle'))?.y).toBeCloseTo((pageHeight - 10) / 2);
+        expect((await layoutWith('bottom'))?.y).toBeCloseTo(pageHeight - 20 - 10);
+      });
+
+      it(`supports dynamic ${name}`, async () => {
+        const def = readDocumentDefinition({
+          content: [{ text: 'content', breakAfter: 'always' }, { text: 'content' }],
+          [name]: ({ pageCount, pageNumber }: PageInfo) => ({ text: `${pageNumber}/${pageCount}` }),
+        });
+
+        const pages = await layoutPages(def, ctx);
+
+        expect(getGlyphRunText(findFirstTextSegment(pages[0][name]!)!.glyphs)).toEqual('1/2');
+        expect(getGlyphRunText(findFirstTextSegment(pages[1][name]!)!.glyphs)).toEqual('2/2');
+      });
+    });
+
+    it('does not include background and foreground by default', async () => {
+      const def = readDocumentDefinition({ content: [{ text: 'content' }] });
+
+      const pages = await layoutPages(def, ctx);
+
+      expect(pages[0].background).toBeUndefined();
+      expect(pages[0].foreground).toBeUndefined();
+    });
+
     it('supports dynamic header and footer', async () => {
       const def = readDocumentDefinition({
         margin: 50,
@@ -343,9 +408,6 @@ describe('layout', () => {
 
       const pages = await layoutPages(def, ctx);
 
-      const findFirstTextSegment = (frame: Frame) => {
-        return frame.objects?.find((o) => o.type === 'text')?.rows?.[0].segments?.[0];
-      };
       expect(getGlyphRunText(findFirstTextSegment(pages[0].header!)!.glyphs)).toEqual('1/2');
       expect(getGlyphRunText(findFirstTextSegment(pages[0].footer!)!.glyphs)).toEqual('1/2');
       expect(getGlyphRunText(findFirstTextSegment(pages[1].header!)!.glyphs)).toEqual('2/2');
@@ -788,4 +850,8 @@ function splitLines(frame: Frame) {
   return shapes
     .filter((shape) => shape.type === 'line' && shape.lineDash?.length)
     .map((shape) => ({ y: (shape as LineObject).y1 }));
+}
+
+function findFirstTextSegment(frame: Frame) {
+  return frame.objects?.find((o) => o.type === 'text')?.rows?.[0].segments?.[0];
 }

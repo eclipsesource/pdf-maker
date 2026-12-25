@@ -27,6 +27,8 @@ export type DocumentDefinition = {
   margin?: (info: PageInfo) => BoxEdges;
   header?: (info: PageInfo) => Block;
   footer?: (info: PageInfo) => Block;
+  background?: (info: PageInfo) => Block;
+  foreground?: (info: PageInfo) => Block;
   content: Block[];
   customData?: Record<string, string | Uint8Array>;
   embeddedFiles?: {
@@ -93,6 +95,8 @@ export function readDocumentDefinition(input: unknown): DocumentDefinition {
     margin: optional(dynamic(parseEdges)),
     header: optional(dynamic(tBlock)),
     footer: optional(dynamic(tBlock)),
+    background: optional(dynamic(tBlock)),
+    foreground: optional(dynamic(tBlock)),
     content: required(types.array(tBlock)),
   });
   return { ...def1, ...def2 } as DocumentDefinition;

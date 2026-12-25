@@ -51,6 +51,16 @@ const document: DocumentDefinition = {
       margin: { ...sideMargins(pageNumber), bottom: '10mm' },
     }),
 
+  // The background is drawn behind all other content. It is laid out on the full page,
+  // regardless of the margins, the header, and the footer. A foreground works the same
+  // way, but is drawn on top.
+  background: text('DRAFT', {
+    fontSize: 96,
+    color: '#eeeeee',
+    textAlign: 'center',
+    verticalAlign: 'middle',
+  }),
+
   // Text properties that apply to the entire document
   defaultStyle: bodyStyle,
   language: 'en',
@@ -113,6 +123,14 @@ const document: DocumentDefinition = {
         'edges of the page and need margins of their own. The top margin of the page is ' +
         'the distance between the header and the content, and the bottom margin is the ' +
         'distance between the content and the footer.',
+    ),
+
+    heading('Backgrounds and foregrounds'),
+    paragraph(
+      'The background and the foreground are blocks that are drawn on every page, behind ' +
+        'or on top of all other content. They are laid out on the full page, regardless of ' +
+        'the margins, the header, and the footer. The watermark in this document is a ' +
+        'background that is placed in the middle of the page.',
     ),
 
     heading('Document properties'),

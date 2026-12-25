@@ -10,6 +10,10 @@
   blocks take all of it. A block without a width is the same as `1fr`.
 - The `gap` property of a `columns` block sets the space between its
   columns.
+- The `background` and `foreground` properties of a document define a
+  block that is drawn on each page, behind or on top of all other
+  content, e.g. a letterhead or a watermark. The block is laid out on
+  the full page and can be placed using `margin` and `verticalAlign`.
 
 ### Changed
 

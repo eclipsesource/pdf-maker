@@ -57,6 +57,36 @@ describe('render-page', () => {
       );
     });
 
+    it('renders background below and foreground on top of everything else', () => {
+      const rect = (width: number): Frame => ({
+        ...{ x: 0, y: 0, width, height: 10 },
+        objects: [{ type: 'graphics', shapes: [{ type: 'rect', x: 0, y: 0, width, height: 10 }] }],
+      });
+      const page = {
+        size,
+        pdfPage,
+        // deliberately not in rendering order
+        foreground: rect(5),
+        footer: rect(4),
+        content: rect(3),
+        header: rect(2),
+        background: rect(1),
+      };
+
+      renderPage(page, pdfDoc);
+
+      const rects = getContentStream(page)
+        .split('\n')
+        .filter((line) => line.endsWith(' re'));
+      expect(rects).toEqual([
+        '0 0 1 10 re',
+        '0 0 2 10 re',
+        '0 0 3 10 re',
+        '0 0 4 10 re',
+        '0 0 5 10 re',
+      ]);
+    });
+
     it('renders footer', () => {
       const content = { x: 50, y: 50, width: 280, height: 300 };
       const footer: Frame = {

@@ -9,9 +9,11 @@ import { renderText } from './render-text.ts';
 
 export function renderPage(page: Page, pdfDoc: PDFDocument) {
   pdfDoc.addPage(page.pdfPage);
+  if (page.background) renderFrame(page.background, page);
   if (page.header) renderFrame(page.header, page);
   renderFrame(page.content, page);
   if (page.footer) renderFrame(page.footer, page);
+  if (page.foreground) renderFrame(page.foreground, page);
 }
 
 export function renderFrame(frame: Frame, page: Page, base?: Pos) {

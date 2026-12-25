@@ -29,6 +29,22 @@ export type DocumentDefinition = {
   footer?: Block | ((info: PageInfo) => Block);
 
   /**
+   * A block that is drawn on each page behind all other content, e.g. a
+   * letterhead or a watermark. The block is laid out on the full page,
+   * regardless of the page margins, header, and footer. It can be
+   * positioned using its `margin` and `verticalAlign` properties.
+   * A function can be passed to create page-specific backgrounds.
+   */
+  background?: Block | ((info: PageInfo) => Block);
+
+  /**
+   * A block that is drawn on each page on top of all other content, e.g.
+   * a stamp. The block is laid out like a `background`.
+   * A function can be passed to create page-specific foregrounds.
+   */
+  foreground?: Block | ((info: PageInfo) => Block);
+
+  /**
    * The sequence of blocks that contain the document's content.
    */
   content: Block[];
@@ -221,7 +237,7 @@ export type CustomInfoProps = Record<`XX${string}`, string>;
 
 /**
  * Information about the current page, provided to functions that create
- * page-specific headers, footers, and margins.
+ * page-specific headers, footers, backgrounds, foregrounds, and margins.
  */
 export type PageInfo = {
   /**

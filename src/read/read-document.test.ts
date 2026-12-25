@@ -134,7 +134,7 @@ describe('readDocumentDefinition', () => {
     expect(def.onRenderDocument).toBe(onRenderDocument);
   });
 
-  (['header', 'footer'] as const).forEach((name) => {
+  (['header', 'footer', 'background', 'foreground'] as const).forEach((name) => {
     it(`supports dynamic ${name}`, () => {
       const defaultStyle = { fontSize: 23 };
       const fn = ({ pageNumber }: PageInfo) => ({ text: `Page ${pageNumber}` });
