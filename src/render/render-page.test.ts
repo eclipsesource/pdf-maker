@@ -3,6 +3,8 @@ import { PDFPage } from '@ralfstx/pdf-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Size } from '../box.ts';
+import type { Color } from '../colors.ts';
+import { rgb } from '../colors.ts';
 import type { Frame } from '../frame.ts';
 import type { Page } from '../page.ts';
 import { fakeFont, getContentStream } from '../test/test-utils.ts';
@@ -190,6 +192,101 @@ describe('render-page', () => {
       );
     });
 
+    it('renders rotated frames in a rotated coordinate system', () => {
+      const frame: Frame = {
+        ...{ x: 10, y: 20, width: 100, height: 50 },
+        rotate: { angle: 90, cx: 50, cy: 25 },
+        objects: [
+          { type: 'graphics', shapes: [{ type: 'rect', x: 0, y: 0, width: 100, height: 50 }] },
+        ],
+      };
+
+      renderFrame(frame, page);
+
+      expect(getContentStream(page)).toEqual(
+        [
+          'q',
+          // rotates about [60, 800 - 45]
+          '0 -1 1 0 -695 815 cm',
+          ...['q', '1 0 0 -1 10 780 cm', 'q', '0 0 100 50 re', 'S', 'Q', 'Q'],
+          'Q',
+        ].join('\n'),
+      );
+    });
+
+    it('rotates clockwise about the given point', () => {
+      const frame: Frame = {
+        ...{ x: 10, y: 20, width: 100, height: 50 },
+        rotate: { angle: 30, cx: 40, cy: 10 },
+      };
+
+      renderFrame(frame, page);
+
+      const [a, b, c, d, e, f] = getContentStream(page).split('\n')[1].split(' ').map(Number);
+      const transform = (x: number, y: number) => [a * x + c * y + e, b * x + d * y + f];
+      // the center of rotation in PDF coordinates, where the y axis points up
+      const [cx, cy] = [10 + 40, 800 - (20 + 10)];
+      const [x0, y0] = transform(cx, cy);
+      expect(x0).toBeCloseTo(cx, 3);
+      expect(y0).toBeCloseTo(cy, 3);
+      // a point to the right of the center moves down
+      const [x1, y1] = transform(cx + 10, cy);
+      expect(x1).toBeCloseTo(cx + 10 * Math.cos(Math.PI / 6), 3);
+      expect(y1).toBeCloseTo(cy - 10 * Math.sin(Math.PI / 6), 3);
+    });
+
+    it('rotates children of a rotated frame about a point relative to the parent', () => {
+      const frame: Frame = {
+        ...{ x: 10, y: 20, width: 100, height: 50 },
+        children: [{ x: 30, y: 5, width: 20, height: 10, rotate: { angle: 180, cx: 10, cy: 5 } }],
+      };
+
+      renderFrame(frame, page);
+
+      // rotates about [50, 800 - 30]
+      expect(getContentStream(page)).toEqual(['q', '-1 0 0 -1 100 1540 cm', 'Q'].join('\n'));
+    });
+
+    it('restores the text state after a rotated frame', () => {
+      const [black, red] = [rgb(0, 0, 0), rgb(1, 0, 0)];
+      const frame: Frame = {
+        ...{ x: 0, y: 0, width: 100, height: 60 },
+        children: [
+          textFrame(font, { color: black }),
+          { ...textFrame(font, { color: red }), rotate: { angle: 90, cx: 0, cy: 0 } },
+          // The color was reset to black when the rotated frame ended.
+          textFrame(font, { color: red }),
+          textFrame(font, { color: red }),
+        ],
+      };
+
+      renderFrame(frame, page);
+
+      const colors = getContentStream(page)
+        .split('\n')
+        .filter((line) => line.endsWith(' rg'));
+      expect(colors).toEqual(['0 0 0 rg', '1 0 0 rg', '1 0 0 rg']);
+    });
+
+    it('does not forget the text state after a rotated frame', () => {
+      const frame: Frame = {
+        ...{ x: 0, y: 0, width: 100, height: 60 },
+        children: [
+          textFrame(font, { rise: 3 }),
+          { ...textFrame(font, {}), rotate: { angle: 90, cx: 0, cy: 0 } },
+          // The rise was reset to 3 when the rotated frame ended.
+          textFrame(font, {}),
+        ],
+      };
+
+      renderFrame(frame, page);
+
+      const rises = getContentStream(page)
+        .split('\n')
+        .filter((line) => line.endsWith(' Ts'));
+      expect(rises).toEqual(['3 Ts', '0 Ts', '0 Ts']);
+    });
+
     it('renders named destinations (anchors)', () => {
       const frame: Frame = {
         ...{ x: 10, y: 20, width: 200, height: 30 },
@@ -242,3 +339,20 @@ describe('render-page', () => {
     });
   });
 });
+
+function textFrame(font: PDFFont, attrs: { color?: Color; rise?: number }): Frame {
+  return {
+    ...{ x: 0, y: 0, width: 100, height: 20 },
+    objects: [
+      {
+        type: 'text',
+        rows: [
+          {
+            ...{ x: 0, y: 0, width: 90, height: 14, baseline: 8 },
+            segments: [{ glyphs: font.shapeText('a'), fontSize: 12, font, ...attrs }],
+          },
+        ],
+      },
+    ],
+  };
+}

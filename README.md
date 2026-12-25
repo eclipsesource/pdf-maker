@@ -591,6 +591,16 @@ The following properties can be set for all types of blocks:
   foreground](#backgrounds-and-foregrounds).
   Supported values are `top`, `middle`, and `bottom`. By default, blocks
   are top-aligned.
+- `rotate`: Rotates the block by `angle` degrees clockwise. Takes an
+  object with an `angle` and an optional point `cx`, `cy`, e.g.
+  `{ angle: 45 }`. By default, the block is rotated about its center,
+  unlike a [shape](#graphics), which is rotated about the origin. To
+  rotate the block about another point, set `cx` and `cy` to lengths,
+  such as `'10mm'`, relative to the top left corner of the block. Each
+  of them defaults to the center of the block.
+  The rotation does not affect the layout, the block keeps the place
+  that it has without rotation. Links and anchors in the block are not
+  rotated, they stay at the place that they have without rotation.
 - `id`: An optional _unique_ id for the element that can be used as an
   [anchor](#anchors).
 - `graphics`: A list of [graphic](#graphics) elements to draw in the
@@ -695,6 +705,7 @@ const document = {
     color: '#eeeeee',
     textAlign: 'center',
     verticalAlign: 'middle',
+    rotate: { angle: -45 },
   }),
   content: [text('Lorem ipsum'), text('dolor sit amet')],
 };

@@ -57,17 +57,22 @@ const document: DocumentDefinition = {
     }),
 
   // The background is drawn behind all other content. It is laid out on the full page,
-  // regardless of the margins, the header, and the footer.
-  background: text('DRAFT', {
-    fontSize: 96,
-    color: '#eeeeee',
-    textAlign: 'center',
-    verticalAlign: 'middle',
-  }),
+  // regardless of the margins, the header, and the footer. This one is placed in the
+  // middle of the page and rotated about its center to run along the page diagonal.
+  background: ({ pageSize }) =>
+    text('DRAFT', {
+      fontSize: 96,
+      color: '#eeeeee',
+      textAlign: 'center',
+      verticalAlign: 'middle',
+      // The angle of the page diagonal in degrees, negative to turn counterclockwise
+      rotate: { angle: -Math.atan(pageSize.height / pageSize.width) * (180 / Math.PI) },
+    }),
 
   // The foreground is drawn on top of all other content. Like the header and the footer,
   // it can be a function. When the function returns nothing, the page has no foreground.
-  // Here, only the first page gets a stamp. The margin moves it to the top right corner.
+  // Here, only the first page gets a stamp. The margin moves it to the top right corner,
+  // and the rotation tilts it a little.
   foreground: ({ pageNumber, pageSize }) =>
     pageNumber === 1
       ? text('APPROVED', {
@@ -79,6 +84,7 @@ const document: DocumentDefinition = {
           width: stampWidth,
           padding: { x: 6, y: 4 },
           margin: { left: pageSize.width - stampWidth - 15 * mm, top: 22 * mm },
+          rotate: { angle: -6 },
           graphics: ({ width, height }) => [
             rect(0, 0, width, height, { lineColor: colors.stamp, lineWidth: 1.5 }),
           ],
@@ -154,7 +160,7 @@ const document: DocumentDefinition = {
       'The background and the foreground are blocks that are drawn on every page, behind ' +
         'or on top of all other content. They are laid out on the full page, regardless of ' +
         'the margins, the header, and the footer. The watermark in this document is a ' +
-        'background that is placed in the middle of the page.',
+        'background that is placed in the middle of the page and rotated.',
     ),
     paragraph(
       'Like the header and the footer, they can be functions. A function that returns ' +

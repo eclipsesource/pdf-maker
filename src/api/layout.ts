@@ -259,6 +259,15 @@ export type BlockProps = {
   verticalAlign?: 'top' | 'middle' | 'bottom';
 
   /**
+   * Rotates the block by `angle` degrees clockwise about the point `[cx,cy]`, relative to
+   * the top left corner of the block. `cx` and `cy` each default to the center of the
+   * block. The rotation does not affect the layout, the block keeps the place that it has
+   * without rotation. Links and anchors in the block are not rotated, they stay at the
+   * place that they have without rotation.
+   */
+  rotate?: { angle: number; cx?: Length; cy?: Length };
+
+  /**
    * An optional *unique* id for the element. When an `id` is specified, an anchor with this id
    * will be included in the PDF document that can be used to refer to this element using the text
    * property `link`.

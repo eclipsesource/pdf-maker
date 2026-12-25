@@ -20,6 +20,7 @@ describe('readBlock', () => {
       width: '50pt',
       height: '80pt',
       verticalAlign: 'middle',
+      rotate: { angle: 45, cx: 1 },
       graphics: [{ type: 'rect', x: 1, y: 2, width: 3, height: 4 }],
     };
 
@@ -32,8 +33,29 @@ describe('readBlock', () => {
       width: 50,
       height: 80,
       verticalAlign: 'middle',
+      rotate: { angle: 45, cx: 1 },
       graphics: expect.any(Function),
     });
+  });
+
+  it('reads lengths for the center of rotate', () => {
+    const result = readBlock({ rotate: { angle: 45, cx: '1in', cy: 20 } });
+
+    expect(result.rotate).toEqual({ angle: 45, cx: 72, cy: 20 });
+  });
+
+  it('checks rotate', () => {
+    expect(() => readBlock({ rotate: 45 })).toThrow(
+      new TypeError('Invalid value for "rotate": Expected object, got: 45'),
+    );
+    expect(() => readBlock({ rotate: { cx: 1 } })).toThrow(
+      new TypeError('Invalid value for "rotate": Missing value for "angle"'),
+    );
+    expect(() => readBlock({ rotate: { angle: 45, cx: 'foo' } })).toThrow(
+      new TypeError(
+        'Invalid value for "rotate/cx": Expected number or length string, got: \'foo\'',
+      ),
+    );
   });
 
   it('reads block by its type', () => {

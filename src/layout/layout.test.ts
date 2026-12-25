@@ -710,6 +710,38 @@ describe('layout', () => {
     });
   });
 
+  describe('layoutBlock with rotate', () => {
+    it('rotates the frame about its center by default', async () => {
+      const block: Block = { type: 'empty', width: 100, height: 40, rotate: { angle: 30 } };
+
+      const { frame } = await layoutBlock(block, box, ctx);
+
+      expect(frame).toEqual({
+        ...{ x: 20, y: 30, width: 100, height: 40 },
+        rotate: { angle: 30, cx: 50, cy: 20 },
+      });
+    });
+
+    it('rotates the frame about the given point', async () => {
+      const block: Block = {
+        ...{ type: 'empty', width: 100, height: 40 },
+        rotate: { angle: 30, cx: 0, cy: 10 },
+      };
+
+      const { frame } = await layoutBlock(block, box, ctx);
+
+      expect(frame.rotate).toEqual({ angle: 30, cx: 0, cy: 10 });
+    });
+
+    it('does not rotate the frame for an angle of zero', async () => {
+      const block: Block = { type: 'empty', width: 100, height: 40, rotate: { angle: 0 } };
+
+      const { frame } = await layoutBlock(block, box, ctx);
+
+      expect(frame.rotate).toBeUndefined();
+    });
+  });
+
   describe('split marks in guides', () => {
     const longText = range(200)
       .map(() => 'foo')

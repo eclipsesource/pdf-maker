@@ -3,6 +3,7 @@ import type { PDFDocument } from '@ralfstx/pdf-core';
 import type { Pos } from '../box.ts';
 import type { AnchorObject, Frame, LinkObject } from '../frame.ts';
 import type { Page } from '../page.ts';
+import { round } from '../util/utils.ts';
 import { renderGraphics } from './render-graphics.ts';
 import { renderImage } from './render-image.ts';
 import { renderText } from './render-text.ts';
@@ -17,6 +18,38 @@ export function renderPage(page: Page, pdfDoc: PDFDocument) {
 }
 
 export function renderFrame(frame: Frame, page: Page, base?: Pos) {
+  if (!frame.rotate) return renderFrameContent(frame, page, base);
+  const cs = page.pdfPage.contentStream;
+  // Text attributes set inside are undone when the graphics state is restored.
+  const textState = page.textState && { ...page.textState };
+  cs.saveGraphicsState();
+  applyRotation(frame, page, base);
+  renderFrameContent(frame, page, base);
+  cs.restoreGraphicsState();
+  page.textState = textState;
+}
+
+function applyRotation(frame: Frame, page: Page, base?: Pos) {
+  const { angle, cx, cy } = frame.rotate!;
+  // the center of rotation in PDF coordinates
+  const x = frame.x + (base?.x ?? 0) + cx;
+  const y = page.size.height - (frame.y + (base?.y ?? 0) + cy);
+  // In PDF, the y axis points up, so a clockwise rotation has a negative angle.
+  const cos = Math.cos(-angle * (Math.PI / 180));
+  const sin = Math.sin(-angle * (Math.PI / 180));
+  const dx = x - x * cos + y * sin;
+  const dy = y - x * sin - y * cos;
+  page.pdfPage.contentStream.applyTransformMatrix(
+    round(cos),
+    round(sin),
+    round(-sin),
+    round(cos),
+    round(dx),
+    round(dy),
+  );
+}
+
+function renderFrameContent(frame: Frame, page: Page, base?: Pos) {
   const topLeft = { x: frame.x + (base?.x ?? 0), y: frame.y + (base?.y ?? 0) };
   frame.objects?.forEach((object) => {
     if (object.type === 'graphics') {

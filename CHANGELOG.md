@@ -14,6 +14,9 @@
   block that is drawn on each page, behind or on top of all other
   content, e.g. a letterhead or a watermark. The block is laid out on
   the full page and can be placed using `margin` and `verticalAlign`.
+- The `rotate` property of a block rotates the block about its center
+  or about a given point, e.g. for a diagonal watermark. The rotation
+  does not affect the layout.
 - The functions for `header`, `footer`, `background`, and `foreground`
   can return `undefined` to leave out the block on a page. A page
   without a header or footer does not reserve space for it.

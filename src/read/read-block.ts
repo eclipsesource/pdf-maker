@@ -86,6 +86,7 @@ type BlockAttrs = {
   id?: string;
   graphics?: (info: BlockInfo) => Shape[];
   verticalAlign?: 'top' | 'middle' | 'bottom';
+  rotate?: { angle: number; cx?: number; cy?: number };
   breakBefore?: 'auto' | 'always' | 'avoid';
   breakAfter?: 'auto' | 'always' | 'avoid';
   // Read only for text and rows blocks.
@@ -208,6 +209,7 @@ function readBlockAttrs(input: Obj): BlockAttrs {
     id: optional(types.string()),
     graphics: optional(dynamic(types.array(readShape), 'graphics')),
     verticalAlign: optional(types.string({ enum: ['top', 'middle', 'bottom'] })),
+    rotate: optional(readRotate),
     breakBefore: optional(types.string({ enum: ['auto', 'always', 'avoid'] })),
     breakAfter: optional(types.string({ enum: ['auto', 'always', 'avoid'] })),
   });
@@ -219,6 +221,14 @@ function readBlockAttrs(input: Obj): BlockAttrs {
     return { ...attrs, fraction: width.fraction } as BlockAttrs;
   }
   return result as BlockAttrs;
+}
+
+function readRotate(input: unknown): { angle: number; cx?: number; cy?: number } {
+  return readObject(input, {
+    angle: required(types.number()),
+    cx: optional(parseLength),
+    cy: optional(parseLength),
+  }) as { angle: number; cx?: number; cy?: number };
 }
 
 function parseGap(input: unknown): number {

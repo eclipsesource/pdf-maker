@@ -15,6 +15,11 @@ export type Frame = {
   y: number;
   width: number;
   height: number;
+  /**
+   * Rotates the frame, including its children, by `angle` degrees clockwise about the
+   * point `[cx,cy]`, relative to the top left corner of the frame.
+   */
+  rotate?: { angle: number; cx: number; cy: number };
   objects?: RenderObject[];
   children?: Frame[];
 };

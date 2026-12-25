@@ -226,6 +226,7 @@ export async function layoutBlock(
     width: width ?? result.frame.width + padding.left + padding.right,
     height: block.height ?? result.frame.height + padding.top + padding.bottom,
   };
+  addRotation(frame, block);
   addAnchor(frame, block);
   addGraphics(frame, block);
   if (ctx.guides) addGuides(frame, block, !!result.remainder, opts);
@@ -297,6 +298,13 @@ async function measureBlockContent(block: Block, ctx: MakerCtx): Promise<WidthRa
       return await measureRowsContent(block, ctx);
     case 'empty':
       return { min: 0, max: 0 };
+  }
+}
+
+function addRotation(frame: Frame, block: Block) {
+  if (block.rotate?.angle) {
+    const { angle, cx = frame.width / 2, cy = frame.height / 2 } = block.rotate;
+    frame.rotate = { angle, cx, cy };
   }
 }
 
