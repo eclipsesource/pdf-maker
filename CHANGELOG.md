@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.7.1] - 2026-12-26
 
 ### Added
 
@@ -523,3 +523,4 @@ First public version.
 [0.6.2]: https://github.com/eclipsesource/pdf-maker/releases/tag/v0.6.2
 [0.6.3]: https://github.com/eclipsesource/pdf-maker/releases/tag/v0.6.3
 [0.7.0]: https://github.com/eclipsesource/pdf-maker/releases/tag/v0.7.0
+[0.7.1]: https://github.com/eclipsesource/pdf-maker/releases/tag/v0.7.1
