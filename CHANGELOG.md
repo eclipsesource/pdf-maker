@@ -20,6 +20,10 @@
 - The functions for `header`, `footer`, `background`, and `foreground`
   can return `undefined` to leave out the block on a page. A page
   without a header or footer does not reserve space for it.
+- OpenType fonts with CFF outlines, which most `.otf` files have, are now
+  supported. CID-keyed CFF fonts, which are mainly used for Chinese,
+  Japanese, and Korean, are not supported, and neither are the rare
+  glyphs that are built from other glyphs in a deprecated way.
 
 ### Changed
 
@@ -27,6 +31,8 @@
   block instead of shrinking to their own content, so `textAlign` and
   `graphics` work there. An `auto` block with text that wraps now takes
   the full available width.
+- Characters that are missing in a font are now extracted from the PDF
+  as the replacement character (`U+FFFD`), e.g. when copying text.
 
 ### Fixed
 
@@ -34,6 +40,11 @@
   When they don't all fit, they now share the available width.
 - A `PdfMaker` that creates several PDFs no longer embeds the glyphs of
   earlier PDFs in later ones.
+- Font features are now applied in the order defined by the font. For
+  example, small caps no longer leave an "ff" or "fi" ligature in lower
+  case.
+- Embedded fonts are now named by their PostScript name in the PDF, e.g.
+  `Roboto-LightItalic` instead of `Roboto Light Italic`.
 
 ## [0.7.0] - 2026-12-06
 

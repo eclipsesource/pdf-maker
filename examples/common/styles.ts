@@ -35,9 +35,6 @@ const columnHeaderStyle: TextProps = {
   ...captionStyle,
   letterSpacing: 0.6,
   fontFeatureSettings: { smcp: true, c2sc: true },
-  // Workaround: the shaper applies `liga` before `smcp`, which turns "ff" into a ligature
-  // that has no small caps form. Remove once @ralfstx/opentype applies lookups in order.
-  fontVariantLigatures: 'none',
 };
 
 // Running headers in small caps, which need some extra letter spacing

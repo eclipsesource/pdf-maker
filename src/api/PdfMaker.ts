@@ -29,7 +29,8 @@ export class PdfMaker {
    * Registers a font to be used in generated PDFs.
    *
    * @param data The font data. Must be in OpenType (OTF) or TrueType
-   * (TTF) format.
+   * (TTF) format. CID-keyed CFF fonts, mainly used for Chinese,
+   * Japanese, and Korean, are not supported.
    * @param config Additional configuration that overrides the meta data
    * of the font. Only needed if the meta data cannot be extracted from
    * the font.

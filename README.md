@@ -36,7 +36,11 @@ Fonts need to be registered before they can be used in a document. The
 `registerFont()` method accepts font data in `TTF` or `OTF` format.
 Fonts will be selected based on their font family, font style, and font
 weight. This information is extracted from the font by `registerFont()`,
-it but can also be provided as a second parameter if needed.
+but it can also be provided as a second parameter if needed.
+
+OpenType fonts can have TrueType or CFF outlines. CID-keyed CFF fonts,
+which are mainly used for Chinese, Japanese, and Korean, are not
+supported.
 
 ```ts
 pdfMaker.registerFont(await readFile('path/to/Roboto-Regular.ttf'));

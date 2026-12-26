@@ -10,23 +10,52 @@ import { PdfMaker } from './PdfMaker.ts';
 describe('registerFont', () => {
   let robotoRegular: Uint8Array;
   let robotoLightItalic: Uint8Array;
+  let sourceSans: Uint8Array;
 
   beforeAll(async () => {
-    const fontDir = join(__dirname, '../test/resources/fonts/roboto');
-    robotoRegular = await readFile(join(fontDir, 'Roboto-Regular.ttf'));
-    robotoLightItalic = await readFile(join(fontDir, 'Roboto-LightItalic.ttf'));
+    const fontDir = join(__dirname, '../test/resources/fonts');
+    robotoRegular = await readFile(join(fontDir, 'roboto/Roboto-Regular.ttf'));
+    robotoLightItalic = await readFile(join(fontDir, 'roboto/Roboto-LightItalic.ttf'));
+    sourceSans = await readFile(join(fontDir, 'source-sans/SourceSans3-Regular.otf'));
   });
 
   it('reads family, style, and weight from the font', async () => {
     const pdfMaker = new PdfMaker();
     pdfMaker.registerFont(robotoRegular);
     pdfMaker.registerFont(robotoLightItalic);
+    pdfMaker.registerFont(sourceSans);
 
     const regular = { text: 'foo', fontFamily: 'Roboto' };
     const lightItalic = { ...regular, fontStyle: 'italic', fontWeight: 300 } as const;
+    const sans = { text: 'foo', fontFamily: 'Source Sans 3' };
 
-    expect(await getEmbeddedFonts(pdfMaker, regular)).toEqual(['Roboto']);
-    expect(await getEmbeddedFonts(pdfMaker, lightItalic)).toEqual(['Roboto Light Italic']);
+    expect(await getEmbeddedFonts(pdfMaker, regular)).toEqual(['Roboto-Regular']);
+    expect(await getEmbeddedFonts(pdfMaker, lightItalic)).toEqual(['Roboto-LightItalic']);
+    expect(await getEmbeddedFonts(pdfMaker, sans)).toEqual(['SourceSans3-Regular']);
+  });
+
+  it('embeds a subset of fonts with TrueType outlines', async () => {
+    const pdfMaker = new PdfMaker();
+    pdfMaker.registerFont(robotoRegular);
+
+    const pdf = await pdfMaker.makePdf({ content: [{ text: 'foo' }] });
+
+    const objects = extractObjects(pdf);
+    expect(getFontNames(objects)).toEqual(['Roboto-Regular']);
+    expect(objects).toMatch(/\/Subtype\s*\/CIDFontType2\b/);
+    expect(pdf.length).toBeLessThan(robotoRegular.length / 10);
+  });
+
+  it('embeds a subset of fonts with CFF outlines', async () => {
+    const pdfMaker = new PdfMaker();
+    pdfMaker.registerFont(sourceSans);
+
+    const pdf = await pdfMaker.makePdf({ content: [{ text: 'foo' }] });
+
+    const objects = extractObjects(pdf);
+    expect(getFontNames(objects)).toEqual(['SourceSans3-Regular']);
+    expect(objects).toMatch(/\/Subtype\s*\/CIDFontType0C\b/);
+    expect(pdf.length).toBeLessThan(sourceSans.length / 10);
   });
 
   it('lets the config override the font metadata', async () => {
@@ -37,8 +66,8 @@ describe('registerFont', () => {
     const normal = { text: 'foo', fontFamily: 'Custom' };
     const bold = { ...normal, fontWeight: 'bold' } as const;
 
-    expect(await getEmbeddedFonts(pdfMaker, normal)).toEqual(['Roboto Light Italic']);
-    expect(await getEmbeddedFonts(pdfMaker, bold)).toEqual(['Roboto']);
+    expect(await getEmbeddedFonts(pdfMaker, normal)).toEqual(['Roboto-LightItalic']);
+    expect(await getEmbeddedFonts(pdfMaker, bold)).toEqual(['Roboto-Regular']);
   });
 });
 
@@ -83,13 +112,20 @@ describe('makePdf', () => {
 });
 
 async function getEmbeddedFonts(pdfMaker: PdfMaker, block: TextBlock): Promise<string[]> {
-  const pdf = Buffer.from(await pdfMaker.makePdf({ content: [block] })).toString('latin1');
-  // Font dictionaries are packed into compressed object streams
-  const objects = [...pdf.matchAll(/\/ObjStm.*?stream\n(.*?)\nendstream/gs)]
-    .map((match) => inflateSync(Buffer.from(match[1], 'latin1')).toString('latin1'))
-    .join('\n');
-  const names = [...objects.matchAll(/\/BaseFont\s*\/[A-Z]{6}\+([\w#]+)/g)].map((m) =>
-    m[1].replaceAll('#20', ' '),
-  );
+  return getFontNames(extractObjects(await pdfMaker.makePdf({ content: [block] })));
+}
+
+function getFontNames(objects: string): string[] {
+  // Not `/BaseFont`, which can have the suffix `-Identity-H` for fonts with CFF outlines
+  const names = [...objects.matchAll(/\/FontName\s*\/[A-Z]{6}\+([\w-]+)/g)].map((m) => m[1]);
   return [...new Set(names)];
+}
+
+function extractObjects(data: Uint8Array): string {
+  const pdf = Buffer.from(data).toString('latin1');
+  // Most dictionaries are packed into compressed object streams
+  const packed = [...pdf.matchAll(/\/ObjStm.*?stream\n(.*?)\nendstream/gs)].map((match) =>
+    inflateSync(Buffer.from(match[1], 'latin1')).toString('latin1'),
+  );
+  return [pdf, ...packed].join('\n');
 }

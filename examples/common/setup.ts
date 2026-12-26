@@ -10,11 +10,11 @@ import type { PdfMaker } from '../../src/index.ts';
 export const exampleDir = fileURLToPath(new URL('..', import.meta.url));
 
 const fontFiles = [
-  'EBGaramond-Regular.ttf',
-  'EBGaramond-Italic.ttf',
-  'EBGaramond-Bold.ttf',
-  'SourceSans3-Regular.ttf',
-  'SourceSans3-Semibold.ttf',
+  'EBGaramond-Regular.otf',
+  'EBGaramond-Italic.otf',
+  'EBGaramond-Bold.otf',
+  'SourceSans3-Regular.otf',
+  'SourceSans3-Semibold.otf',
 ];
 
 export async function registerFonts(pdfMaker: PdfMaker): Promise<void> {

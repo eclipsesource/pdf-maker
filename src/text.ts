@@ -361,9 +361,8 @@ export function buildShapeOptions(
   const hasLangSysTag = langSysTag != null;
   if (!hasFeatures && !hasScriptTag && !hasLangSysTag) return undefined;
   return {
-    // TODO: workaround for pdf-core expecting 4-character tags. Remove padding once that is fixed.
-    ...(hasScriptTag ? { scriptTag: scriptTag.padEnd(4, ' ') } : undefined),
-    ...(hasLangSysTag ? { langSysTag: langSysTag.padEnd(4, ' ') } : undefined),
+    ...(hasScriptTag ? { scriptTag } : undefined),
+    ...(hasLangSysTag ? { langSysTag } : undefined),
     ...(hasFeatures ? { features } : undefined),
   };
 }
