@@ -5,10 +5,6 @@ import type { Block, ColumnsBlock } from '../read/read-block.ts';
 import type { LayoutContent, WidthRange } from './layout.ts';
 import { getAlignOffsetY, layoutBlock, measureBlockWidth } from './layout.ts';
 
-// Columns that get their smallest width get a bit more than that, so that rounding errors,
-// e.g. from subtracting the padding, don't wrap a text that was measured to fit.
-const epsilon = 1e-6;
-
 const isFixed = (column: Block) => column.width != null;
 // Columns of an auto width block are sized by their content, too. This matches the way the
 // block is measured, so the columns get the width they need.
@@ -137,8 +133,7 @@ async function measureFlexColumns(columns: Block[], ctx: MakerCtx): Promise<Widt
   let max = 0;
   for (const [idx, column] of columns.entries()) {
     const range = await measureBlockWidth(column, ctx);
-    const scale = (width: number) =>
-      ((width + getMarginX(column) + epsilon) * total) / fractions[idx];
+    const scale = (width: number) => ((width + getMarginX(column)) * total) / fractions[idx];
     min = Math.max(min, scale(range.min));
     max = Math.max(max, scale(range.max));
   }

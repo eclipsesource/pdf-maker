@@ -507,6 +507,63 @@ describe('layout', () => {
       expect(frame).toEqual(expect.objectContaining({ width: 5 + 30 + 6, height: 7 + 10 + 8 }));
     });
 
+    it('does not wrap text in a block with auto width due to rounding errors', async () => {
+      for (const x of [0.1, 0.2, 0.3, 0.7, 1.1, 2.3]) {
+        const block: TextBlock = {
+          type: 'text',
+          text: [span('foo bar', attrs)],
+          padding: { left: x, right: 2 * x, top: 0, bottom: 0 },
+          autoWidth: true,
+        };
+
+        const { frame } = await layoutBlock(block, box, ctx);
+
+        expect(frame.height).toBe(10);
+      }
+    });
+
+    it('does not wrap text that is as wide as its block due to rounding errors', async () => {
+      const block: TextBlock = {
+        type: 'text',
+        text: [span('foo bar', attrs)],
+        // 70.6 - 0.2 - 0.4 is slightly less than the text width of 70
+        width: 70.6,
+        padding: { left: 0.2, right: 0.4, top: 0, bottom: 0 },
+      };
+
+      const { frame } = await layoutBlock(block, box, ctx);
+
+      expect(frame.height).toBe(10);
+    });
+
+    it('wraps text that is slightly wider than its block', async () => {
+      const block: TextBlock = { type: 'text', text: [span('foo bar', attrs)], width: 69.999 };
+
+      const { frame } = await layoutBlock(block, box, ctx);
+
+      expect(frame.height).toBe(20);
+    });
+
+    it('sizes block with auto width by its columns without rounding errors', async () => {
+      const block: RowsBlock = {
+        type: 'rows',
+        rows: [
+          {
+            type: 'columns',
+            columns: [
+              { type: 'text', text: [span('foo', attrs)] },
+              { type: 'text', text: [span('bar', attrs)] },
+            ],
+          },
+        ],
+        autoWidth: true,
+      };
+
+      const { frame } = await layoutBlock(block, box, ctx);
+
+      expect(frame.width).toBe(60);
+    });
+
     it('does not make block with auto width wider than the available width', async () => {
       const longText = range(100)
         .map(() => 'foo')

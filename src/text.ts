@@ -244,6 +244,8 @@ export function breakLine(
  * should break, or `undefined` if the remaining segments fit into the line.
  */
 function findLinebreak(segments: TextSegment[], start: number, maxWidth: number) {
+  // Rounding errors must not wrap a text that was measured to fit.
+  const epsilon = 1e-6;
   let x = 0;
   let lastFit: number | undefined;
   for (let idx = start; idx < segments.length; idx++) {
@@ -257,11 +259,11 @@ function findLinebreak(segments: TextSegment[], start: number, maxWidth: number)
       if (segment.breakAfter) lastFit = idx;
       continue;
     }
-    if (x > maxWidth) {
+    if (x > maxWidth + epsilon) {
       // If no break fits, break after the overflowing text at the next opportunity.
       return lastFit ?? findNextBreak(segments, idx);
     }
-    if (segment.breakAfter && x + (segment.hyphen?.width ?? 0) <= maxWidth) {
+    if (segment.breakAfter && x + (segment.hyphen?.width ?? 0) <= maxWidth + epsilon) {
       lastFit = idx;
     }
   }

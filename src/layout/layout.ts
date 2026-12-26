@@ -18,8 +18,6 @@ import { layoutTextContent, measureTextContent } from './layout-text.ts';
 
 const defaultPageMargin = parseEdges('2cm');
 
-const epsilon = 1e-6;
-
 // Layout principles
 // =================
 //
@@ -213,8 +211,6 @@ export async function layoutBlock(
     { x: 0, y: 0, width: width ?? box.width, height: block.height ?? box.height },
     padding,
   );
-  // Rounding errors must not wrap a text that was measured to fit.
-  if (autoWidth != null) contentBox.width += epsilon;
   // Layout the *content* of the block, i.e. what's inside the padding.
   const result = await layoutBlockContent(block, contentBox, ctx, opts);
   // Finally, add the padding back to the frame size.
