@@ -15,6 +15,9 @@
 - The `id` of a block and the `link` of a text can now contain any
   Unicode characters. Before, characters such as `Ł` caused an error.
   In URLs, non-ASCII characters are now percent-encoded.
+- Text and rows blocks with a fixed `height` are no longer split across
+  pages. Content that is too tall now overflows the bottom edge of the
+  block.
 
 ## [0.7.1] - 2026-12-26
 

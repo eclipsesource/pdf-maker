@@ -589,7 +589,9 @@ The following properties can be set for all types of blocks:
   block that does not share the width with others takes all of it.
   Defaults to `1fr`.
 - `height`: The height of the block. If this property is not set, the
-  height of the block is defined by its content.
+  height of the block is defined by its content. Images are scaled down
+  to fit the given height, other content that is too tall overflows the
+  bottom edge of the block.
 - `verticalAlign`: Aligns the block vertically within a columns block,
   or on the page when the block is a [background or
   foreground](#backgrounds-and-foregrounds).
@@ -738,7 +740,8 @@ property to `avoid`.
 
 Page breaks are also automatically inserted between the lines of a text
 block. To prevent a page break within a text block, set the
-`breakInside` property to `avoid`.
+`breakInside` property to `avoid`. A block with a fixed `height` is never
+split.
 
 ```ts
 const document = {

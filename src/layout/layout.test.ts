@@ -16,7 +16,7 @@ import type {
 } from '../read/read-block.ts';
 import type { PageInfo } from '../read/read-document.ts';
 import { readDocumentDefinition } from '../read/read-document.ts';
-import { fakeFont, p, range } from '../test/test-utils.ts';
+import { extractTextRows, fakeFont, p, range } from '../test/test-utils.ts';
 import { getGlyphRunText } from '../text.ts';
 import {
   avoidsBreakInside,
@@ -463,6 +463,36 @@ describe('layout', () => {
         height: 100,
         children: [],
       });
+    });
+
+    it('does not split text that is too tall for a fixed height', async () => {
+      const text = [span('foo\nbar\nbaz', { fontSize: 10 })];
+      const block: TextBlock = { type: 'text', text, height: 15 };
+
+      const { frame, remainder } = await layoutBlock(block, box, ctx);
+
+      expect(frame.height).toBe(15);
+      expect(extractTextRows(frame)).toEqual(['foo', 'bar', 'baz']);
+      expect(remainder).toBeUndefined();
+    });
+
+    it('does not split rows that are too tall for a fixed height', async () => {
+      const rows: Block[] = [
+        { type: 'empty', height: 10 },
+        { type: 'text', text: [span('foo\nbar', { fontSize: 10 })] },
+        { type: 'empty', height: 10, breakBefore: 'always' },
+      ];
+      const block: RowsBlock = { type: 'rows', rows, height: 15 };
+
+      const { frame, remainder } = await layoutBlock(block, box, ctx);
+
+      expect(frame.height).toBe(15);
+      expect(frame.children?.map(({ y, height }) => [y, height])).toEqual([
+        [0, 10],
+        [10, 20],
+        [30, 10],
+      ]);
+      expect(remainder).toBeUndefined();
     });
 
     it('creates frame for empty block', async () => {

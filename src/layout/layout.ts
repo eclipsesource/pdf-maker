@@ -42,6 +42,8 @@ const defaultPageMargin = parseEdges('2cm');
 //    should take this exact height and the vertical padding should be
 //    included in this height. Otherwise, the frame should take the
 //    height needed to display its content plus the vertical padding.
+//    A block with a fixed height is never split. Like in CSS, content
+//    that is too tall for it overflows its bottom edge.
 // 7. The individual content layout functions for text, images, columns,
 //    etc. must not use the `width` and `height` properties of the block
 //    to layout the contents for a block with fixed width or height.
@@ -344,10 +346,11 @@ export function getAlignOffsetY(block: Block, freeHeight: number): number {
 
 /**
  * Whether a break inside the given block must be avoided, either because the user set
- * `breakInside: 'avoid'` or because the layout keeps the block together.
+ * `breakInside: 'avoid'`, because the block has a fixed height, or because the layout keeps
+ * the block together. The parts of a split block would each take the full fixed height.
  */
 export function avoidsBreakInside(block: Block, opts?: LayoutOptions): boolean {
-  return block.breakInside === 'avoid' || opts?.keepTogether === true;
+  return block.breakInside === 'avoid' || block.height != null || opts?.keepTogether === true;
 }
 
 export function isBreakPossible(blocks: Block[], idx: number) {
