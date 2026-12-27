@@ -1,0 +1,25 @@
+#!/bin/bash
+# Runs `npm run verify` on a clean export of each pushed commit, so that
+# uncommitted changes in the working tree do not affect the result.
+set -eo pipefail
+
+root=$(git rev-parse --show-toplevel)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+while read -r _ sha _ _; do
+  # An all-zero SHA means that the remote ref is being deleted
+  if [[ $sha =~ ^0+$ ]]; then continue; fi
+
+  # An annotated tag has its own SHA, resolve it to the commit
+  commit=$(git rev-parse "$sha^{commit}")
+  dir="$tmp/$commit"
+  if [[ -d $dir ]]; then continue; fi
+
+  echo "Verifying ${commit:0:7}..."
+  mkdir "$dir"
+  git archive "$commit" | tar -x -C "$dir"
+  ln -s "$root/node_modules" "$dir/node_modules"
+  # Keep npm from consuming the list of refs on stdin
+  (cd "$dir" && npm run verify < /dev/null)
+done

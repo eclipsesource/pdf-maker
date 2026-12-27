@@ -873,6 +873,11 @@ The PDF then shows guides on top of the content: the bounds, margins, and
 padding of each block, the lines of text, and the page break settings.
 The [guides example](examples/guides.ts) explains each of them.
 
+## Development
+
+Running `npm install` enables a pre-push hook that runs `npm run verify` on
+every pushed commit. Use `git push --no-verify` to skip it.
+
 ## License
 
 [MIT](LICENSE.txt)

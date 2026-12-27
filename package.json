@@ -25,6 +25,7 @@
     "npm": ">=10"
   },
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
     "build": "./scripts/build.sh",
     "lint": "eslint . --max-warnings=0 && prettier --check .",
     "test": "vitest run test",
