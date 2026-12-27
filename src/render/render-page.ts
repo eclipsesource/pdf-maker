@@ -77,7 +77,7 @@ function renderAnchor(obj: AnchorObject, page: Page, base: Pos) {
   const name = obj.name;
   const x = base.x + obj.x;
   const y = page.size.height - base.y - obj.y;
-  page.pdfPage.addDestination({ name, x, y });
+  page.pdfPage.addDestination({ name: toUtf8String(name), x, y });
 }
 
 function renderLink(obj: LinkObject, page: Page, base: Pos) {
@@ -86,9 +86,29 @@ function renderLink(obj: LinkObject, page: Page, base: Pos) {
   const y = page.size.height - base.y - obj.y - height;
   if (url.startsWith('#')) {
     // Internal link
-    page.pdfPage.addLink({ type: 'destination', x, y, width, height, destination: url.slice(1) });
+    const destination = toUtf8String(url.slice(1));
+    page.pdfPage.addLink({ type: 'destination', x, y, width, height, destination });
   } else {
     // External link
-    page.pdfPage.addLink({ type: 'url', x, y, width, height, url });
+    page.pdfPage.addLink({ type: 'url', x, y, width, height, url: encodeUrl(url) });
   }
+}
+
+/**
+ * Encodes a text as UTF-8, with one character per byte. Used for the
+ * names of destinations, which are byte strings in a PDF.
+ */
+function toUtf8String(name: string): string {
+  return Array.from(new TextEncoder().encode(name), (byte) => String.fromCharCode(byte)).join('');
+}
+
+/**
+ * Percent-encodes all non-ASCII characters, since URLs in a PDF must be
+ * ASCII. Everything else is kept, as the URL may already be encoded.
+ */
+function encodeUrl(url: string): string {
+  return toUtf8String(url).replace(
+    /[\x80-\xff]/g,
+    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
 }

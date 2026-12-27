@@ -318,6 +318,38 @@ describe('render-page', () => {
       ]);
     });
 
+    it('percent-encodes non-ASCII characters in URLs', () => {
+      const url = 'https://example.com/Łódź/ü%20😀?a=b&c#d';
+      const frame: Frame = {
+        ...{ x: 10, y: 20, width: 200, height: 30 },
+        objects: [{ type: 'link', x: 1, y: 2, width: 80, height: 20, url }],
+      };
+
+      renderFrame(frame, page);
+
+      expect([...page.pdfPage.links()]).toEqual([
+        expect.objectContaining({
+          url: 'https://example.com/%C5%81%C3%B3d%C5%BA/%C3%BC%20%F0%9F%98%80?a=b&c#d',
+        }),
+      ]);
+    });
+
+    it('encodes the names of anchors and internal links as UTF-8', () => {
+      const frame: Frame = {
+        ...{ x: 10, y: 20, width: 200, height: 30 },
+        objects: [
+          { type: 'anchor', x: 1, y: 2, name: 'Łü' },
+          { type: 'link', x: 1, y: 2, width: 80, height: 20, url: '#Łü' },
+        ],
+      };
+
+      renderFrame(frame, page);
+
+      const name = '\xc5\x81\xc3\xbc';
+      expect([...page.pdfPage.destinations()]).toEqual([expect.objectContaining({ name })]);
+      expect([...page.pdfPage.links()]).toEqual([expect.objectContaining({ destination: name })]);
+    });
+
     it('renders internal link objects', () => {
       const frame: Frame = {
         ...{ x: 10, y: 20, width: 200, height: 30 },

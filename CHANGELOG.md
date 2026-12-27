@@ -12,6 +12,9 @@
   because their names were not sorted in the PDF.
 - Embedded files can now have names with any Unicode characters. Before,
   names such as `Łódź.xml` caused an error.
+- The `id` of a block and the `link` of a text can now contain any
+  Unicode characters. Before, characters such as `Ł` caused an error.
+  In URLs, non-ASCII characters are now percent-encoded.
 
 ## [0.7.1] - 2026-12-26
 
