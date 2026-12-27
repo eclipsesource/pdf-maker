@@ -27,7 +27,9 @@ describe('renderImage', () => {
     renderImage(obj, page, pos);
 
     expect(getContentStream(page)).toEqual(
-      ['q', '1 0 0 1 11 738 cm', '30 0 0 40 0 0 cm', '/image:100x150-43348634 Do', 'Q'].join('\n'),
+      ['q', '1 0 0 1 11 738 cm', '30 0 0 40 0 0 cm', '/image:100x150x8-43348634 Do', 'Q'].join(
+        '\n',
+      ),
     );
   });
 

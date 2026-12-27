@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Text in some fonts with CFF outlines, such as Inter 4.1, was shown
+  garbled because PDF viewers could not load the embedded font.
+- PNG images that differ only in their transparency, such as black icons
+  of the same size, are no longer mistaken for the same image.
+- Links to anchors and embedded files could fail in some PDF viewers,
+  because their names were not sorted in the PDF.
+- Embedded files can now have names with any Unicode characters. Before,
+  names such as `Łódź.xml` caused an error.
+
 ## [0.7.1] - 2026-12-26
 
 ### Added
